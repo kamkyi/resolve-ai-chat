@@ -12,6 +12,7 @@
   .chat-card { height: 70vh; min-height: 420px; }
   @media (min-width: 992px) { .chat-card { position: sticky; top: 1rem; } }
   .chat-messages { overflow-y: auto; }
+    .chat-status { font-size: .75rem; }
   .chat-bubble { max-width: 85%; white-space: pre-wrap; word-wrap: break-word; }
 </style>
 {% endblock %}
@@ -72,19 +73,23 @@
     </div>
   </div>
 
-  <!-- AI chat (placeholder) -->
+  <!-- AI chat: streams from /api/chat/ -->
   <div class="col-lg-4">
-    <div class="card border-0 shadow-sm chat-card d-flex flex-column" id="chat" data-order-id="{{ order.id }}">
+    <div class="card border-0 shadow-sm chat-card d-flex flex-column" id="chat" data-order-id="{{ order.id }}" data-chat-url="{% url 'chat' %}">
       <div class="card-header bg-primary text-white d-flex align-items-center gap-2">
         <i class="bi bi-robot"></i>
         <span class="fw-semibold">AI Assistant</span>
-        <span class="badge text-bg-light ms-auto">Preview</span>
+        <span class="badge text-bg-light ms-auto">Gemini</span>
       </div>
       <div class="card-body chat-messages flex-grow-1 d-flex flex-column gap-2" id="chat-messages">
         <div class="chat-bubble bg-light rounded-3 px-3 py-2 align-self-start small">Hi {{ user.username }}! How can I help with order #{{ order.id }}?</div>
+        {% for msg in chat_history %}
+        <div class="chat-bubble rounded-3 px-3 py-2 small {% if msg.role == 'user' %}bg-primary text-white align-self-end{% else %}bg-light align-self-start{% endif %}">{{ msg.content }}</div>
+        {% endfor %}
       </div>
       <div class="card-footer bg-white">
         <form id="chat-form" class="input-group" autocomplete="off">
+          {% csrf_token %}
           <input id="chat-input" type="text" class="form-control" placeholder="Type a message…" required>
           <button class="btn btn-primary" type="submit" aria-label="Send"><i class="bi bi-send"></i></button>
         </form>

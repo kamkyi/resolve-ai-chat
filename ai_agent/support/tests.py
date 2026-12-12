@@ -1,3 +1,6 @@
+import json
+from unittest.mock import patch
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 
@@ -57,3 +60,65 @@ class ToolTests(SupportTestCase):
 
     def test_missing_order(self):
         self.assertEqual(self.call("get_order_details", 99999), {"error": "Order not found"})
+
+
+class FakeAgent:
+    """Stands in for the LangChain agent: one tool call, then a two-token reply."""
+
+    def stream(self, inputs, stream_mode):
+        from langchain_core.messages import AIMessage, AIMessageChunk, ToolMessage
+
+        call = {"name": "check_delivery_status", "args": {"order_id": 1}, "id": "c1", "type": "tool_call"}
+        yield "updates", {"model": {"messages": [AIMessage(content="", tool_calls=[call])]}}
+        yield "updates", {"tools": {"messages": [ToolMessage(content="{}", name="check_delivery_status", tool_call_id="c1")]}}
+        yield "messages", (AIMessageChunk(content="On its "), {"langgraph_node": "model"})
+        yield "messages", (AIMessageChunk(content="way."), {"langgraph_node": "model"})
+
+
+class ChatApiTests(SupportTestCase):
+    def setUp(self):
+        self.client.force_login(self.user)
+
+    def post(self, payload):
+        return self.client.post("/api/chat/", payload, content_type="application/json")
+
+    def stream_events(self, response):
+        body = b"".join(response.streaming_content).decode()
+        return [json.loads(line[6:]) for line in body.splitlines() if line.startswith("data: ")]
+
+    @patch("support.agent.build_agent", return_value=FakeAgent())
+    def test_chat_streams_and_saves(self, _):
+        response = self.post({"order_id": self.order.id, "message": "Where is it?"})
+        self.assertEqual(response["Content-Type"], "text/event-stream")
+        events = self.stream_events(response)
+        self.assertEqual([e["type"] for e in events], ["tool_call", "tool_result", "token", "token", "done"])
+
+        convo = Conversation.objects.get(user=self.user, order=self.order)
+        self.assertEqual([(m.role, m.content) for m in convo.messages.all()],
+                         [("user", "Where is it?"), ("assistant", "On its way.")])
+        self.assertEqual(list(convo.logs.values_list("event", flat=True)), ["tool_call", "tool_result", "reply"])
+
+    @patch("support.agent.build_agent", return_value=FakeAgent())
+    def test_conversation_is_reused(self, _):
+        for text in ["one", "two"]:
+            b"".join(self.post({"order_id": self.order.id, "message": text}).streaming_content)
+        self.assertEqual(Conversation.objects.filter(user=self.user).count(), 1)
+
+    @patch("support.agent.build_agent")
+    def test_agent_failure_streams_error(self, build_agent):
+        build_agent.return_value.stream.side_effect = RuntimeError("quota")
+        events = self.stream_events(self.post({"order_id": self.order.id, "message": "hi"}))
+        self.assertEqual(events[-1]["type"], "error")
+        self.assertTrue(AgentLog.objects.filter(event="error").exists())
+
+    def test_other_users_order_is_404(self):
+        self.assertEqual(self.post({"order_id": self.other_order.id, "message": "hi"}).status_code, 404)
+
+    def test_bad_input(self):
+        self.assertEqual(self.post({"order_id": self.order.id, "message": "  "}).status_code, 400)
+        self.assertEqual(self.post({"message": "hi"}).status_code, 400)
+
+    def test_requires_login_and_post(self):
+        self.assertEqual(self.client.get("/api/chat/").status_code, 405)
+        self.client.logout()
+        self.assertEqual(self.post({"order_id": self.order.id, "message": "hi"}).status_code, 302)

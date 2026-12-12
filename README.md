@@ -8,11 +8,12 @@
 
 <br/>
 
-![Version](https://img.shields.io/badge/version-0.1.0-blueviolet?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-0.2.0-blueviolet?style=for-the-badge)
 ![Python](https://img.shields.io/badge/Python-3.15-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Django](https://img.shields.io/badge/Django-6.1-092E20?style=for-the-badge&logo=django&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-3.5-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-Database-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
-![LangChain](https://img.shields.io/badge/LangChain-Next-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)
+![LangChain](https://img.shields.io/badge/LangChain-Agent-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)
 
 [Overview](#-overview) • [Screenshots](#-screenshots) • [Why Agentic](#-why-agentic-ai) • [Architecture](#-architecture) • [Roadmap](#-roadmap) • [Quick Start](#-quick-start) • [Data Model](#-data-model)
 
@@ -20,7 +21,7 @@
 
 ---
 
-> **🚧 Initial version (v0.1.0).** This release is the foundation: the Django backend, authentication, the support data model, demo data and the chat interface. The first AI agent, built with **LangChain**, comes next.
+> **🦜 v0.2.0: the AI agent is live.** The support chat now runs a **LangChain + Gemini** agent. It calls tools against real order data and streams its reply to the browser. Next: hand-off to a human agent.
 
 ---
 
@@ -49,7 +50,7 @@ A customer opens the chat and describes the problem. The agent works out what th
 
 ![My Orders list](docs/screenshots/order-list.png)
 
-**Order detail:** order info and history on the left, the AI support chat on the right (preview).
+**Order detail:** order info and history on the left, the AI support chat on the right.
 
 ![Order detail with AI chat](docs/screenshots/order-detail.png)
 
@@ -79,7 +80,8 @@ A customer opens the chat and describes the problem. The agent works out what th
 | 🗨️ | Support app: Conversation, Message and AgentLog models | ✅ v0.2 |
 | 🧰 | Agent tools: `get_order_details`, `get_refund_history`, `check_delivery_status` | ✅ v0.2 |
 | 🔒 | Secrets kept in `.env` | ✅ v0.1 |
-| 🦜 | LangChain + Gemini agent loop, streamed to the chat (SSE) | 🚧 Next |
+| 🦜 | LangChain + Gemini agent loop, streamed to the chat (SSE) | ✅ v0.2 |
+| 📝 | Every message, tool call and reply saved to Message / AgentLog | ✅ v0.2 |
 | 🧑‍💼 | Hand-off to a human agent | 📋 Planned |
 | 🤝 | Specialist agents working together | 📋 Planned |
 | 📊 | Metrics on resolutions, accuracy and cost | 📋 Planned |
@@ -101,7 +103,7 @@ A customer opens the chat and describes the problem. The agent works out what th
  ┌─────▼─────┐  ┌─────▼─────┐  ┌─────▼─────┐  ┌─────▼─────┐
  │ 🦜        │  │ 🕸️        │  │ 🤝        │  │ ➕        │
  │ LangChain │  │ LangGraph │  │  CrewAI   │  │   More    │
- │  (next)   │  │ (planned) │  │ (planned) │  │  to come  │
+ │  (live)   │  │ (planned) │  │ (planned) │  │  to come  │
  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘
        └──────────────┴───────┬──────┴──────────────┘
                               │  🧰 Shared agent tools
@@ -116,6 +118,21 @@ A customer opens the chat and describes the problem. The agent works out what th
                    └─────────────────────┘
 ```
 
+### 🔄 How a chat message flows
+
+```
+Browser (chat.js)                 Django                           Gemini via LangChain
+─────────────────                 ──────                           ────────────────────
+POST /api/chat/  ───────────────▶ check login + order owner
+{order_id, message}               save user Message
+                                  load last 20 messages  ────────▶ plan next step
+                                                         ◀──────── tool_call
+  ◀── data: {"type":"tool_call"}  run tool (scoped to user)
+                                  log AgentLog            ────────▶ tool result
+  ◀── data: {"type":"token"} ...  stream reply tokens     ◀──────── answer
+  ◀── data: {"type":"done"}       save assistant Message
+```
+
 **Design rule:** every agent framework uses **the same tools**, backed by the Django ORM. A new framework needs only a new adapter. Business logic and data access stay in one place.
 
 ---
@@ -123,7 +140,7 @@ A customer opens the chat and describes the problem. The agent works out what th
 ## 🗺️ Roadmap
 
 - [x] **v0.1: Foundation.** Django backend, auth, support data model, demo data, chat UI, `.env` config
-- [ ] **v0.2: 🦜 LangChain agent.** ✅ Support models and agent tools · 🚧 Gemini agent loop, `/api/chat/`, SSE streaming
+- [x] **v0.2: 🦜 LangChain agent.** Support models, agent tools, Gemini agent loop, `/api/chat/`, SSE streaming
 - [ ] **v0.3: 🧑‍💼 Human hand-off.** Escalation queue and conversation history
 - [ ] **v0.4: 🕸️ LangGraph.** Stateful, multi-step support workflows
 - [ ] **v0.5: 🤝 Multi-agent.** Specialist agents for orders, refunds and products
@@ -262,7 +279,9 @@ resolve-ai-chat/
 │   │   └── fixtures/
 │   │       └── demo_data.json
 │   ├── support/           # 🗨️ Conversations, agent logs and agent tools
-│   │   └── tools.py       # 🧰 LangChain tools the agent calls
+│   │   ├── agent.py       # 🦜 LangChain + Gemini agent loop
+│   │   ├── tools.py       # 🧰 LangChain tools the agent calls
+│   │   └── views.py       # 🌊 /api/chat/ SSE endpoint
 │   ├── templates/         # 🎨 Orders, order detail + chat, login
 │   └── manage.py
 ├── docs/screenshots/      # 📸 README images
