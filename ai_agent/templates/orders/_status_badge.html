@@ -1,0 +1,1 @@
+<span class="badge rounded-pill {% if status == 'delivered' or status == 'approved' %}text-bg-success{% elif status == 'dispatched' %}text-bg-primary{% elif status == 'cancelled' or status == 'denied' %}text-bg-danger{% else %}text-bg-warning{% endif %}">{{ label }}</span>

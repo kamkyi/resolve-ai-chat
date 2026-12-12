@@ -18,10 +18,11 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from orders.views import home
+from orders.views import order_detail, order_list
 
 urlpatterns = [
-    path('', home, name='home'),
+    path('', order_list, name='order_list'),
+    path('orders/<int:pk>/', order_detail, name='order_detail'),
     path('admin/', admin.site.urls),
     path('login/', auth_views.LoginView.as_view(redirect_authenticated_user=True), name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),

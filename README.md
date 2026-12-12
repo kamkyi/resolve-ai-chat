@@ -14,7 +14,7 @@
 ![MySQL](https://img.shields.io/badge/MySQL-Database-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
 ![LangChain](https://img.shields.io/badge/LangChain-Next-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)
 
-[Overview](#-overview) • [Why Agentic](#-why-agentic-ai) • [Architecture](#-architecture) • [Roadmap](#-roadmap) • [Quick Start](#-quick-start) • [Data Model](#-data-model)
+[Overview](#-overview) • [Screenshots](#-screenshots) • [Why Agentic](#-why-agentic-ai) • [Architecture](#-architecture) • [Roadmap](#-roadmap) • [Quick Start](#-quick-start) • [Data Model](#-data-model)
 
 </div>
 
@@ -43,6 +43,18 @@ A customer opens the chat and describes the problem. The agent works out what th
 
 ---
 
+## 📸 Screenshots
+
+**My Orders:** each customer sees only their own orders, with a status badge and a search box.
+
+![My Orders list](docs/screenshots/order-list.png)
+
+**Order detail:** order info and history on the left, the AI support chat on the right (preview).
+
+![Order detail with AI chat](docs/screenshots/order-detail.png)
+
+---
+
 ## 🧠 Why Agentic AI?
 
 | Traditional chatbot | 🤖 Agentic support (Resolve AI) |
@@ -63,8 +75,11 @@ A customer opens the chat and describes the problem. The agent works out what th
 | 🧪 | Demo data fixtures | ✅ v0.1 |
 | 🛠️ | Django admin console for support staff | ✅ v0.1 |
 | 💬 | Customer support chat interface | ✅ v0.1 |
+| 📋 | My Orders list + order detail with history and chat panel | ✅ v0.1 |
+| 🗨️ | Support app: Conversation, Message and AgentLog models | ✅ v0.2 |
+| 🧰 | Agent tools: `get_order_details`, `get_refund_history`, `check_delivery_status` | ✅ v0.2 |
 | 🔒 | Secrets kept in `.env` | ✅ v0.1 |
-| 🦜 | LangChain agent with tool calling | 🚧 Next |
+| 🦜 | LangChain + Gemini agent loop, streamed to the chat (SSE) | 🚧 Next |
 | 🧑‍💼 | Hand-off to a human agent | 📋 Planned |
 | 🤝 | Specialist agents working together | 📋 Planned |
 | 📊 | Metrics on resolutions, accuracy and cost | 📋 Planned |
@@ -108,7 +123,7 @@ A customer opens the chat and describes the problem. The agent works out what th
 ## 🗺️ Roadmap
 
 - [x] **v0.1: Foundation.** Django backend, auth, support data model, demo data, chat UI, `.env` config
-- [ ] **v0.2: 🦜 LangChain agent.** Tool calling for order lookup, tracking and refunds
+- [ ] **v0.2: 🦜 LangChain agent.** ✅ Support models and agent tools · 🚧 Gemini agent loop, `/api/chat/`, SSE streaming
 - [ ] **v0.3: 🧑‍💼 Human hand-off.** Escalation queue and conversation history
 - [ ] **v0.4: 🕸️ LangGraph.** Stateful, multi-step support workflows
 - [ ] **v0.5: 🤝 Multi-agent.** Specialist agents for orders, refunds and products
@@ -147,7 +162,10 @@ DJANGO_DEBUG=True
 DB_NAME=ai_agent
 DB_USER=root
 DB_PASSWORD=your-mysql-password
+GOOGLE_API_KEY=your-gemini-api-key
 ```
+
+> 🔑 Get a Gemini API key at [Google AI Studio](https://aistudio.google.com/apikey). The tools and tests run without it; only the agent itself needs it.
 
 > 💡 To generate a secret key, run `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`
 
@@ -172,7 +190,33 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Open **http://127.0.0.1:8000** and sign in.
+Open **http://127.0.0.1:8000** and sign in. You land on **My Orders**; click **View** on an order to see its details, history and the support chat.
+
+> ⚠️ Use one address (`localhost` *or* `127.0.0.1`) throughout. If you see *CSRF verification failed*, reload the login page and try again; the token changes on every login and logout.
+
+### 7. Run the tests
+
+```bash
+python manage.py test
+```
+
+### 8. Try the agent tools
+
+```bash
+python manage.py shell
+```
+
+```python
+from django.contrib.auth.models import User
+from support.tools import build_tools
+
+tools = {t.name: t for t in build_tools(User.objects.get(username="rathan"))}
+tools["get_order_details"].invoke({"order_id": 1})
+tools["get_refund_history"].invoke({"order_id": 1})
+tools["check_delivery_status"].invoke({"order_id": 1})
+```
+
+Tools are bound to one user, so asking for someone else's order returns `{"error": "Order not found"}`.
 
 ---
 
@@ -190,6 +234,20 @@ Open **http://127.0.0.1:8000** and sign in.
 | **📦 Order** | `product`, `user`, `amount`, `status` *(pending, dispatched, delivered, cancelled)*, `carrier`, `tracking_number` |
 | **💸 RefundRequest** | `order`, `user`, `reason`, `status` *(pending, approved, denied)* |
 
+**Support app** (chat and agent records):
+
+```
+👤 Customer ──< 🗨️ Conversation >── 📦 Order
+                    ├──< 💬 Message
+                    └──< 📝 AgentLog
+```
+
+| Model | Key fields |
+|---|---|
+| **🗨️ Conversation** | `user`, `order`, `status` *(open, closed)* |
+| **💬 Message** | `conversation`, `role` *(user, assistant, tool)*, `content` |
+| **📝 AgentLog** | `conversation`, `event` *(thinking, tool_call, tool_result, reply, error)*, `tool_name`, `payload` (JSON) |
+
 Every model inherits `created_at` and `updated_at` timestamps from a shared abstract base.
 
 ---
@@ -200,11 +258,14 @@ Every model inherits `created_at` and `updated_at` timestamps from a shared abst
 resolve-ai-chat/
 ├── ai_agent/
 │   ├── ai_agent/          # ⚙️ Settings and URLs (reads .env)
-│   ├── orders/            # 📦 Support data: models, admin, fixtures
+│   ├── orders/            # 📦 Orders data + order list/detail views
 │   │   └── fixtures/
 │   │       └── demo_data.json
-│   ├── templates/         # 🎨 Chat UI and login page
+│   ├── support/           # 🗨️ Conversations, agent logs and agent tools
+│   │   └── tools.py       # 🧰 LangChain tools the agent calls
+│   ├── templates/         # 🎨 Orders, order detail + chat, login
 │   └── manage.py
+├── docs/screenshots/      # 📸 README images
 ├── .env.example           # 🔒 Environment template
 ├── requirements.txt
 └── README.md
