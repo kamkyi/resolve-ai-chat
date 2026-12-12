@@ -72,6 +72,24 @@
     }
   },
   {
+    "model": "auth.user",
+    "pk": 5,
+    "fields": {
+      "username": "waihynhtun@gmail.com",
+      "email": "waihynhtun@gmail.com",
+      "first_name": "Wai Hyn",
+      "last_name": "Htun",
+      "is_staff": false,
+      "is_superuser": false,
+      "is_active": true,
+      "password": "pbkdf2_sha256$1500000$zsDgBmq8o9YeClqmmhGUlK$h8yYLWlnF+Fk6m4h8gygwOHSgP+sOajhwqAM9L47Sx4=",
+      "date_joined": "2024-01-01T00:00:00Z",
+      "last_login": null,
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
     "model": "orders.product",
     "pk": 1,
     "fields": {
@@ -339,6 +357,54 @@
       "delivery": "7, Linking Road, Bandra West, Mumbai - 400050",
       "created_at": "2025-05-01T10:00:00Z",
       "updated_at": "2025-05-01T10:00:00Z"
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 11,
+    "fields": {
+      "user": 5,
+      "product": 6,
+      "product_name": "CoolBreeze 2 Ton 5 Star Inverter Cassette AC",
+      "amount": "68999.00",
+      "status": "delivered",
+      "carrier": "BlueDart",
+      "tracking_number": "BD55120931",
+      "delivery": "No. 12, Bogyoke Aung San Road, Yangon",
+      "created_at": "2025-11-02T09:15:00Z",
+      "updated_at": "2025-11-02T09:15:00Z"
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 12,
+    "fields": {
+      "user": 5,
+      "product": 9,
+      "product_name": "CoolBreeze AC Voltage Stabilizer 5KVA",
+      "amount": "4999.00",
+      "status": "dispatched",
+      "carrier": "Delhivery",
+      "tracking_number": "DL77310452",
+      "delivery": "No. 12, Bogyoke Aung San Road, Yangon",
+      "created_at": "2025-12-05T14:40:00Z",
+      "updated_at": "2025-12-05T14:40:00Z"
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 13,
+    "fields": {
+      "user": 5,
+      "product": 10,
+      "product_name": "CoolBreeze Universal AC Remote Control",
+      "amount": "899.00",
+      "status": "pending",
+      "carrier": "",
+      "tracking_number": "",
+      "delivery": "No. 12, Bogyoke Aung San Road, Yangon",
+      "created_at": "2025-12-10T18:05:00Z",
+      "updated_at": "2025-12-10T18:05:00Z"
     }
   },
   {

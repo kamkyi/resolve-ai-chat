@@ -1,72 +1,112 @@
 {% extends "base.html" %}
-{% block title %}My Orders{% endblock %}
+{% block title %}My Purchase{% endblock %}
+
+{% block extra_css %}
+<style>
+  .sp-tabs { background: #fff; display: flex; overflow-x: auto; box-shadow: 0 1px 1px rgba(0,0,0,.05); }
+  .sp-tab { flex: 1; text-align: center; padding: 1rem .5rem; cursor: pointer; color: rgba(0,0,0,.8);
+            border-bottom: 2px solid transparent; white-space: nowrap; user-select: none; }
+  .sp-tab:hover { color: var(--shopee); }
+  .sp-tab.active { color: var(--shopee); border-bottom-color: var(--shopee); }
+  .sp-search { background: #eaeaea; border: 0; border-radius: 2px; }
+  .sp-search:focus { background: #fff; box-shadow: none; outline: 1px solid var(--shopee); }
+  .sp-card { background: #fff; box-shadow: 0 1px 1px rgba(0,0,0,.05); border-radius: 2px; }
+  .sp-card .sp-head { border-bottom: 1px dashed rgba(0,0,0,.09); }
+  .sp-status { color: var(--shopee); text-transform: uppercase; font-size: .875rem; }
+  .sp-thumb { width: 80px; height: 80px; border: 1px solid #e1e1e1; background: #f0fdfa;
+              display: flex; align-items: center; justify-content: center; font-size: 2rem; color: var(--shopee); flex-shrink: 0; }
+  .sp-foot { background: #fbfefe; border-top: 1px dotted rgba(0,0,0,.09); }
+  .sp-total { color: var(--shopee); font-size: 1.5rem; }
+  .sp-mall { background: #0369a1; color: #fff; font-size: .7rem; padding: 0 .3rem; border-radius: 2px; }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-  <h1 class="h4 mb-0">My Orders</h1>
-  {% if orders %}
-    <input id="order-search" type="search" class="form-control form-control-sm w-auto" placeholder="Search orders…">
-  {% endif %}
+<div class="sp-tabs mb-3" id="sp-tabs">
+  <div class="sp-tab active" data-status="">All</div>
+  <div class="sp-tab" data-status="pending">To Ship</div>
+  <div class="sp-tab" data-status="dispatched">To Receive</div>
+  <div class="sp-tab" data-status="delivered">Completed</div>
+  <div class="sp-tab" data-status="cancelled">Cancelled</div>
 </div>
 
-{% if orders %}
-<div class="card border-0 shadow-sm">
-  <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
-      <thead class="table-light">
-        <tr>
-          <th>Order</th>
-          <th>Product</th>
-          <th class="d-none d-md-table-cell">Date</th>
-          <th class="text-end">Amount</th>
-          <th>Status</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody id="order-rows">
-        {% for order in orders %}
-        <tr>
-          <td class="fw-semibold">#{{ order.id }}</td>
-          <td>{{ order.product_name }}</td>
-          <td class="d-none d-md-table-cell text-secondary">{{ order.created_at|date:"M d, Y" }}</td>
-          <td class="text-end">${{ order.amount }}</td>
-          <td>{% include "orders/_status_badge.html" with status=order.status label=order.get_status_display %}</td>
-          <td class="text-end">
-            <a href="{% url 'order_detail' order.pk %}" class="btn btn-sm btn-outline-primary">View</a>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+<div class="mb-3">
+  <div class="input-group">
+    <span class="input-group-text sp-search"><i class="bi bi-search text-secondary"></i></span>
+    <input id="order-search" type="search" class="form-control sp-search py-2" placeholder="You can search by Order ID or Product name">
   </div>
-  <p id="no-results" class="text-center text-secondary py-3 mb-0 d-none">No matching orders.</p>
 </div>
-{% else %}
-<div class="card border-0 shadow-sm text-center py-5">
-  <i class="bi bi-inbox fs-1 text-secondary"></i>
-  <p class="text-secondary mt-2 mb-0">You haven't placed any orders yet.</p>
+
+<div id="order-cards" class="d-flex flex-column gap-3">
+  {% for order in orders %}
+  <div class="sp-card" data-status="{{ order.status }}">
+    <div class="sp-head d-flex justify-content-between align-items-center px-4 py-3">
+      <div class="d-flex align-items-center gap-2">
+        <span class="sp-mall">Mall</span>
+        <span class="fw-semibold">Wai Hyn's Online Web Store</span>
+        <span class="text-secondary small">· Order #{{ order.id }}</span>
+      </div>
+      <div class="d-flex align-items-center gap-2 small">
+        {% if order.status == "dispatched" %}<span class="text-success d-none d-md-inline"><i class="bi bi-truck me-1"></i>{{ order.carrier }} {{ order.tracking_number }}</span><span class="text-secondary d-none d-md-inline">|</span>{% endif %}
+        {% if order.status == "delivered" %}<span class="text-success d-none d-md-inline"><i class="bi bi-check-circle me-1"></i>Parcel has been delivered</span><span class="text-secondary d-none d-md-inline">|</span>{% endif %}
+        <span class="sp-status">{% if order.status == "pending" %}To Ship{% elif order.status == "dispatched" %}To Receive{% elif order.status == "delivered" %}Completed{% else %}Cancelled{% endif %}</span>
+      </div>
+    </div>
+    <a href="{% url 'order_detail' order.pk %}" class="d-flex gap-3 px-4 py-3 text-decoration-none text-body">
+      <div class="sp-thumb"><i class="bi {% if 'Remote' in order.product_name %}bi-controller{% elif 'Stabilizer' in order.product_name %}bi-lightning-charge{% else %}bi-snow{% endif %}"></i></div>
+      <div class="flex-grow-1">
+        <div>{{ order.product_name }}</div>
+        <div class="text-secondary small">Placed on {{ order.created_at|date:"M d, Y" }}</div>
+        <div class="small">x1</div>
+      </div>
+      <div class="align-self-center text-shopee">${{ order.amount }}</div>
+    </a>
+    <div class="sp-foot px-4 py-3">
+      <div class="text-end mb-3">
+        <i class="bi bi-shield-check text-shopee me-1"></i>Order Total: <span class="sp-total ms-1">${{ order.amount }}</span>
+      </div>
+      <div class="d-flex justify-content-end gap-2">
+        {% if order.status == "delivered" %}<a href="{% url 'order_detail' order.pk %}" class="btn btn-shopee px-4">Buy Again</a>{% endif %}
+        <a href="{% url 'order_detail' order.pk %}" class="btn btn-outline-shopee px-4"><i class="bi bi-chat-dots me-1"></i>Contact Seller</a>
+        <a href="{% url 'order_detail' order.pk %}" class="btn btn-outline-shopee px-4">View Order Details</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
 </div>
-{% endif %}
+
+<div id="no-results" class="sp-card text-center py-5 {% if orders %}d-none{% endif %}">
+  <i class="bi bi-receipt fs-1 text-secondary"></i>
+  <p class="text-secondary mt-2 mb-0">No orders yet</p>
+</div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-  // Client-side filter over the visible order rows.
+  // Client-side filter by status tab + search text.
   (() => {
     const input = document.getElementById("order-search");
-    if (!input) return;
-    const rows = [...document.querySelectorAll("#order-rows tr")];
+    const cards = [...document.querySelectorAll("#order-cards .sp-card")];
+    const tabs = [...document.querySelectorAll("#sp-tabs .sp-tab")];
     const empty = document.getElementById("no-results");
-    input.addEventListener("input", () => {
+    let status = "";
+    const apply = () => {
       const q = input.value.trim().toLowerCase();
       let shown = 0;
-      rows.forEach(row => {
-        const match = row.textContent.toLowerCase().includes(q);
-        row.hidden = !match;
+      cards.forEach(c => {
+        const match = (!status || c.dataset.status === status) && c.textContent.toLowerCase().includes(q);
+        c.hidden = !match;
         shown += match;
       });
       empty.classList.toggle("d-none", shown > 0);
-    });
+    };
+    tabs.forEach(t => t.addEventListener("click", () => {
+      tabs.forEach(x => x.classList.remove("active"));
+      t.classList.add("active");
+      status = t.dataset.status;
+      apply();
+    }));
+    input.addEventListener("input", apply);
   })();
 </script>
 {% endblock %}
