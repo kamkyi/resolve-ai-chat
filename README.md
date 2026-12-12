@@ -15,7 +15,7 @@
 ![MySQL](https://img.shields.io/badge/MySQL-Database-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
 ![LangChain](https://img.shields.io/badge/LangChain-Agent-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)
 
-[Overview](#-overview) • [Screenshots](#-screenshots) • [Why Agentic](#-why-agentic-ai) • [Architecture](#-architecture) • [Roadmap](#-roadmap) • [Quick Start](#-quick-start) • [Data Model](#-data-model)
+[Overview](#-overview) • [Screenshots](#-screenshots) • [Why Agentic](#-why-agentic-ai) • [Architecture](#-architecture) • [System Design](docs/SYSTEM_DESIGN.md) • [Roadmap](#-roadmap) • [Quick Start](#-quick-start) • [Data Model](#-data-model)
 
 </div>
 
@@ -90,33 +90,29 @@ A customer opens the chat and describes the problem. The agent works out what th
 
 ## 🏗️ Architecture
 
+> 📐 **Full design:** [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) covers components, data model, API contract, security, failure handling and deployment. The same diagrams are in [FigJam](https://www.figma.com/board/0CBvEAvTiZWeoaF7NoCB6E).
+
+```mermaid
+flowchart LR
+  UI["Chat box<br/>chat.js"] -- "POST /api/chat/" --> API["Django<br/>auth · CSRF"]
+  API -- "save Message" --> DB[("MySQL")]
+  API -- "enqueue run" --> Q[("Redis queue")]
+  Q --> W["Celery worker<br/>Agent Router + tools"]
+  W <-- "think" --> LLM[["Gemini"]]
+  W <-- "user-scoped tools" --> DB
+  W -- "events" --> BUS[("Redis Streams")]
+  BUS -- "SSE tokens" --> UI
+  W -- "needs approval" --> H["Support dashboard"]
 ```
-┌──────────────────────────────────────────────────────────┐
-│                 💬  Support Chat Interface               │
-└────────────────────────────┬─────────────────────────────┘
-                             │
-┌────────────────────────────▼─────────────────────────────┐
-│                   🌐  Django Backend                     │
-│      Auth  •  Conversations  •  Agent Router  •  Admin   │
-└──────┬──────────────┬──────────────┬──────────────┬──────┘
-       │              │              │              │
- ┌─────▼─────┐  ┌─────▼─────┐  ┌─────▼─────┐  ┌─────▼─────┐
- │ 🦜        │  │ 🕸️        │  │ 🤝        │  │ ➕        │
- │ LangChain │  │ LangGraph │  │  CrewAI   │  │   More    │
- │  (live)   │  │ (planned) │  │ (planned) │  │  to come  │
- └─────┬─────┘  └─────┬─────┘  └─────┬─────┘  └─────┬─────┘
-       └──────────────┴───────┬──────┴──────────────┘
-                              │  🧰 Shared agent tools
-           ┌──────────────────▼──────────────────┐
-           │  🔎 lookup_order   💸 request_refund │
-           │  🛍️ search_products  📦 track_order  │
-           │  🧑‍💼 escalate_to_human               │
-           └──────────────────┬──────────────────┘
-                              │
-                   ┌──────────▼──────────┐
-                   │   🗄️  MySQL (ORM)   │
-                   └─────────────────────┘
-```
+
+| Part | Status |
+|---|:---:|
+| Chat box, `/api/chat/`, SSE streaming, LangChain + Gemini agent, read tools | ✅ v0.2 |
+| Celery worker, Redis queue, Redis Streams, resumable stream | 🚧 v0.3 |
+| Action tools, support dashboard, human hand-off | 📋 v0.4 |
+| Agent Router (LangGraph, CrewAI …), guardrails, fallback model | 📋 v0.5 |
+
+> **Today** the agent runs inside the `POST` request and streams straight back. v0.3 moves it to a background worker as shown above.
 
 ### 🔄 How a chat message flows
 
@@ -284,7 +280,9 @@ resolve-ai-chat/
 │   │   └── views.py       # 🌊 /api/chat/ SSE endpoint
 │   ├── templates/         # 🎨 Orders, order detail + chat, login
 │   └── manage.py
-├── docs/screenshots/      # 📸 README images
+├── docs/
+│   ├── SYSTEM_DESIGN.md   # 📐 Full system design
+│   └── screenshots/       # 📸 README images
 ├── .env.example           # 🔒 Environment template
 ├── requirements.txt
 └── README.md
