@@ -1,1 +1,103 @@
-# Created by venv; see https://docs.python.org/3/library/venv.html
+# =============================================================
+#  Resolve AI: .gitignore
+#  Python / Django / Agentic AI (LangChain, LangGraph, ...)
+# =============================================================
+
+# ---------- Secrets & environment ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# ---------- Virtual environments ----------
+# This repo root was created as a venv, so ignore its folders too
+bin/
+include/
+lib/
+lib64/
+share/
+pyvenv.cfg
+venv/
+.venv/
+env/
+ENV/
+.python-version
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# ---------- Packaging / build ----------
+build/
+dist/
+develop-eggs/
+eggs/
+.eggs/
+sdist/
+wheels/
+*.egg-info/
+*.egg
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ---------- Django ----------
+*.log
+*.sqlite3
+*.sqlite3-journal
+db.sqlite3
+media/
+staticfiles/
+static_root/
+local_settings.py
+
+# ---------- Testing & coverage ----------
+.pytest_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+.hypothesis/
+
+# ---------- Type checkers & linters ----------
+.mypy_cache/
+.pyre/
+.pytype/
+.ruff_cache/
+.dmypy.json
+
+# ---------- Jupyter ----------
+.ipynb_checkpoints/
+
+# ---------- AI / LLM artifacts ----------
+# Local vector stores, embedding caches, model files
+chroma/
+chroma_db/
+.chroma/
+faiss_index/
+*.faiss
+vectorstore/
+.langchain.db
+.cache/
+models/*.bin
+*.gguf
+*.safetensors
+
+# ---------- IDEs & editors ----------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ---------- OS ----------
+.DS_Store
+Thumbs.db
+desktop.ini
