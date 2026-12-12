@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log in</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+           font-family: system-ui, -apple-system, sans-serif; background: #f3f4f6; color: #111827; }
+    .card { background: #fff; width: 100%; max-width: 380px; padding: 2rem; border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+    h1 { margin: 0 0 1.5rem; font-size: 1.5rem; text-align: center; }
+    label { display: block; font-size: .875rem; font-weight: 600; margin-bottom: .35rem; }
+    input { width: 100%; padding: .65rem .75rem; border: 1px solid #d1d5db; border-radius: 8px; font-size: 1rem; }
+    input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.2); }
+    .field { margin-bottom: 1rem; }
+    .error { background: #fee2e2; color: #b91c1c; padding: .65rem .75rem; border-radius: 8px; font-size: .875rem; margin-bottom: 1rem; }
+    .field-error { color: #b91c1c; font-size: .8rem; margin-top: .25rem; }
+    button { width: 100%; padding: .7rem; border: 0; border-radius: 8px; background: #2563eb; color: #fff;
+             font-size: 1rem; font-weight: 600; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Log in</h1>
+
+    {% if form.non_field_errors %}
+      <div class="error">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>
+    {% endif %}
+
+    <form method="post" action="{% url 'login' %}">
+      {% csrf_token %}
+      <div class="field">
+        <label for="{{ form.username.id_for_label }}">Username</label>
+        <input type="text" name="username" id="{{ form.username.id_for_label }}"
+               value="{{ form.username.value|default:'' }}" autocomplete="username" required autofocus>
+        {% for e in form.username.errors %}<div class="field-error">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="field">
+        <label for="{{ form.password.id_for_label }}">Password</label>
+        <input type="password" name="password" id="{{ form.password.id_for_label }}"
+               autocomplete="current-password" required>
+        {% for e in form.password.errors %}<div class="field-error">{{ e }}</div>{% endfor %}
+      </div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit">Log in</button>
+    </form>
+  </div>
+</body>
+</html>
