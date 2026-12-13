@@ -10,7 +10,7 @@
       "is_staff": true,
       "is_superuser": true,
       "is_active": true,
-      "password": "pbkdf2_sha256$1500000$dcfVOKrSsPBUJJ2nOVHFx7$LAD316mSy5v+Gy05Cs0wKToiSWtbnDIKG7liydF9OZw=",
+      "password": "pbkdf2_sha256$1500000$cWt7t1ocyJ8eQcnmlRkYvO$1fzK6ArSHZkxalyx9ohfeM/OHl8B4ovQM3FAGbbhPkA=",
       "date_joined": "2024-01-01T00:00:00Z",
       "last_login": null,
       "groups": [],
@@ -28,7 +28,7 @@
       "is_staff": false,
       "is_superuser": false,
       "is_active": true,
-      "password": "pbkdf2_sha256$1500000$dcfVOKrSsPBUJJ2nOVHFx7$LAD316mSy5v+Gy05Cs0wKToiSWtbnDIKG7liydF9OZw=",
+      "password": "pbkdf2_sha256$1500000$cWt7t1ocyJ8eQcnmlRkYvO$1fzK6ArSHZkxalyx9ohfeM/OHl8B4ovQM3FAGbbhPkA=",
       "date_joined": "2024-01-01T00:00:00Z",
       "last_login": null,
       "groups": [],
@@ -46,7 +46,7 @@
       "is_staff": false,
       "is_superuser": false,
       "is_active": true,
-      "password": "pbkdf2_sha256$1500000$dcfVOKrSsPBUJJ2nOVHFx7$LAD316mSy5v+Gy05Cs0wKToiSWtbnDIKG7liydF9OZw=",
+      "password": "pbkdf2_sha256$1500000$cWt7t1ocyJ8eQcnmlRkYvO$1fzK6ArSHZkxalyx9ohfeM/OHl8B4ovQM3FAGbbhPkA=",
       "date_joined": "2024-01-01T00:00:00Z",
       "last_login": null,
       "groups": [],
@@ -64,7 +64,7 @@
       "is_staff": false,
       "is_superuser": false,
       "is_active": true,
-      "password": "pbkdf2_sha256$1500000$dcfVOKrSsPBUJJ2nOVHFx7$LAD316mSy5v+Gy05Cs0wKToiSWtbnDIKG7liydF9OZw=",
+      "password": "pbkdf2_sha256$1500000$cWt7t1ocyJ8eQcnmlRkYvO$1fzK6ArSHZkxalyx9ohfeM/OHl8B4ovQM3FAGbbhPkA=",
       "date_joined": "2024-01-01T00:00:00Z",
       "last_login": null,
       "groups": [],
@@ -82,7 +82,7 @@
       "is_staff": false,
       "is_superuser": false,
       "is_active": true,
-      "password": "pbkdf2_sha256$1500000$zsDgBmq8o9YeClqmmhGUlK$h8yYLWlnF+Fk6m4h8gygwOHSgP+sOajhwqAM9L47Sx4=",
+      "password": "pbkdf2_sha256$1500000$cWt7t1ocyJ8eQcnmlRkYvO$1fzK6ArSHZkxalyx9ohfeM/OHl8B4ovQM3FAGbbhPkA=",
       "date_joined": "2024-01-01T00:00:00Z",
       "last_login": null,
       "groups": [],
@@ -90,9 +90,121 @@
     }
   },
   {
+    "model": "auth.user",
+    "pk": 6,
+    "fields": {
+      "username": "freshbrew_owner",
+      "email": "owner@freshbrew.example",
+      "first_name": "Maya",
+      "last_name": "Lin",
+      "is_staff": false,
+      "is_superuser": false,
+      "is_active": true,
+      "password": "pbkdf2_sha256$1500000$cWt7t1ocyJ8eQcnmlRkYvO$1fzK6ArSHZkxalyx9ohfeM/OHl8B4ovQM3FAGbbhPkA=",
+      "date_joined": "2024-01-01T00:00:00Z",
+      "last_login": null,
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "auth.user",
+    "pk": 7,
+    "fields": {
+      "username": "urbanthreads_owner",
+      "email": "owner@urbanthreads.example",
+      "first_name": "Leo",
+      "last_name": "Park",
+      "is_staff": false,
+      "is_superuser": false,
+      "is_active": true,
+      "password": "pbkdf2_sha256$1500000$cWt7t1ocyJ8eQcnmlRkYvO$1fzK6ArSHZkxalyx9ohfeM/OHl8B4ovQM3FAGbbhPkA=",
+      "date_joined": "2024-01-01T00:00:00Z",
+      "last_login": null,
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "shops.shop",
+    "pk": 1,
+    "fields": {
+      "name": "CoolBreeze",
+      "slug": "coolbreeze",
+      "owner": 1,
+      "support_email": "support@coolbreeze.com",
+      "support_phone": "",
+      "is_active": true,
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "shops.shopmembership",
+    "pk": 1,
+    "fields": {
+      "shop": 1,
+      "user": 1,
+      "role": "owner",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "shops.shop",
+    "pk": 2,
+    "fields": {
+      "name": "FreshBrew Coffee",
+      "slug": "freshbrew-coffee",
+      "owner": 6,
+      "support_email": "support@freshbrew.example",
+      "support_phone": "+1 555 0102",
+      "is_active": true,
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "shops.shop",
+    "pk": 3,
+    "fields": {
+      "name": "UrbanThreads",
+      "slug": "urbanthreads",
+      "owner": 7,
+      "support_email": "support@urbanthreads.example",
+      "support_phone": "+1 555 0103",
+      "is_active": true,
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "shops.shopmembership",
+    "pk": 10,
+    "fields": {
+      "shop": 2,
+      "user": 6,
+      "role": "owner",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "shops.shopmembership",
+    "pk": 11,
+    "fields": {
+      "shop": 3,
+      "user": 7,
+      "role": "owner",
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
     "model": "orders.product",
     "pk": 1,
     "fields": {
+      "shop": 1,
       "name": "CoolBreeze 1 Ton 3 Star Window AC",
       "description": "Energy efficient 1 ton window AC with 3 star rating, auto restart, sleep mode and dust filter. Ideal for rooms up to 120 sq ft.",
       "price": "28999.00",
@@ -104,6 +216,7 @@
     "model": "orders.product",
     "pk": 2,
     "fields": {
+      "shop": 1,
       "name": "CoolBreeze 1.5 Ton 3 Star Split AC",
       "description": "1.5 ton split AC with 3 star rating, turbo cool technology, auto clean and dehumidifier function. Ideal for rooms up to 180 sq ft.",
       "price": "34999.00",
@@ -115,6 +228,7 @@
     "model": "orders.product",
     "pk": 3,
     "fields": {
+      "shop": 1,
       "name": "CoolBreeze 1.5 Ton 5 Star Inverter Split AC",
       "description": "Premium 1.5 ton inverter split AC with 5 star rating, wifi control, auto diagnosis and 4 way swing. Ideal for rooms up to 180 sq ft.",
       "price": "42999.00",
@@ -126,6 +240,7 @@
     "model": "orders.product",
     "pk": 4,
     "fields": {
+      "shop": 1,
       "name": "CoolBreeze 2 Ton 3 Star Split AC",
       "description": "Heavy duty 2 ton split AC with 3 star rating, rapid cooling, self cleaning filter and auto restart after power cut. Ideal for rooms up to 240 sq ft.",
       "price": "45999.00",
@@ -137,6 +252,7 @@
     "model": "orders.product",
     "pk": 5,
     "fields": {
+      "shop": 1,
       "name": "CoolBreeze 1 Ton 5 Star Inverter Split AC",
       "description": "Compact 1 ton inverter split AC with 5 star rating, voice control, pm 2.5 filter and weekly timer. Ideal for rooms up to 120 sq ft.",
       "price": "38999.00",
@@ -148,6 +264,7 @@
     "model": "orders.product",
     "pk": 6,
     "fields": {
+      "shop": 1,
       "name": "CoolBreeze 2 Ton 5 Star Inverter Cassette AC",
       "description": "Commercial grade 2 ton cassette AC with 5 star inverter rating, 360 degree airflow, central drain pump and remote diagnostics. Ideal for offices up to 300 sq ft.",
       "price": "68999.00",
@@ -159,6 +276,7 @@
     "model": "orders.product",
     "pk": 7,
     "fields": {
+      "shop": 1,
       "name": "CoolBreeze 1.5 Ton Portable AC",
       "description": "No installation required portable AC with 1.5 ton capacity, dual fan speed, dehumidifier mode and 24 hour timer. Ideal for temporary cooling needs.",
       "price": "32999.00",
@@ -170,6 +288,7 @@
     "model": "orders.product",
     "pk": 8,
     "fields": {
+      "shop": 1,
       "name": "CoolBreeze 2 Ton Tower AC",
       "description": "Floor standing 2 ton tower AC with inverter technology, 7 speed fan, air purifier with HEPA filter and child lock. Ideal for large halls up to 280 sq ft.",
       "price": "55999.00",
@@ -181,6 +300,7 @@
     "model": "orders.product",
     "pk": 9,
     "fields": {
+      "shop": 1,
       "name": "CoolBreeze AC Voltage Stabilizer 5KVA",
       "description": "Heavy duty voltage stabilizer for ACs up to 2 ton. Protects against voltage fluctuations between 90V to 290V with time delay and digital display.",
       "price": "4999.00",
@@ -192,6 +312,7 @@
     "model": "orders.product",
     "pk": 10,
     "fields": {
+      "shop": 1,
       "name": "CoolBreeze Universal AC Remote Control",
       "description": "Universal remote compatible with all CoolBreeze AC models. Features LCD display, timer, sleep mode and turbo button. Includes 2 AAA batteries.",
       "price": "899.00",
@@ -200,9 +321,66 @@
     }
   },
   {
+    "model": "orders.product",
+    "pk": 11,
+    "fields": {
+      "shop": 2,
+      "name": "FreshBrew Espresso Machine Pro",
+      "description": "15-bar pump espresso machine with milk frother and 1.5 L water tank.",
+      "price": "18999.00",
+      "category": "Coffee Machines",
+      "in_stock": true,
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "orders.product",
+    "pk": 12,
+    "fields": {
+      "shop": 2,
+      "name": "FreshBrew Single-Origin Beans 1 kg",
+      "description": "Medium roast Arabica beans from Chikmagalur, roasted weekly.",
+      "price": "1499.00",
+      "category": "Coffee Beans",
+      "in_stock": true,
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "orders.product",
+    "pk": 13,
+    "fields": {
+      "shop": 3,
+      "name": "UrbanThreads Denim Jacket",
+      "description": "Classic fit stonewashed denim jacket, unisex.",
+      "price": "3499.00",
+      "category": "Jackets",
+      "in_stock": true,
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "orders.product",
+    "pk": 14,
+    "fields": {
+      "shop": 3,
+      "name": "UrbanThreads Running Sneakers",
+      "description": "Lightweight breathable running shoes with cushioned sole.",
+      "price": "4299.00",
+      "category": "Footwear",
+      "in_stock": true,
+      "created_at": "2024-01-01T00:00:00Z",
+      "updated_at": "2024-01-01T00:00:00Z"
+    }
+  },
+  {
     "model": "orders.order",
     "pk": 1,
     "fields": {
+      "shop": 1,
       "user": 2,
       "product": 3,
       "product_name": "CoolBreeze 1.5 Ton 5 Star Inverter Split AC",
@@ -212,13 +390,15 @@
       "tracking_number": "BD99281733",
       "delivery": "14, Residency Road, Shivajinagar, Bangalore - 560025",
       "created_at": "2025-04-26T10:30:00Z",
-      "updated_at": "2025-04-26T10:30:00Z"
+      "updated_at": "2025-04-26T10:30:00Z",
+      "contact_phone": "+91 98450 11223"
     }
   },
   {
     "model": "orders.order",
     "pk": 2,
     "fields": {
+      "shop": 1,
       "user": 2,
       "product": 2,
       "product_name": "CoolBreeze 1.5 Ton 3 Star Split AC",
@@ -228,13 +408,15 @@
       "tracking_number": "DL44729103",
       "delivery": "14, Residency Road, Shivajinagar, Bangalore - 560025",
       "created_at": "2025-03-11T14:00:00Z",
-      "updated_at": "2025-03-11T14:00:00Z"
+      "updated_at": "2025-03-11T14:00:00Z",
+      "contact_phone": "+91 98450 11223"
     }
   },
   {
     "model": "orders.order",
     "pk": 3,
     "fields": {
+      "shop": 1,
       "user": 2,
       "product": 9,
       "product_name": "CoolBreeze AC Voltage Stabilizer 5KVA",
@@ -244,13 +426,15 @@
       "tracking_number": "DL88103742",
       "delivery": "14, Residency Road, Shivajinagar, Bangalore - 560025",
       "created_at": "2025-02-16T09:15:00Z",
-      "updated_at": "2025-02-16T09:15:00Z"
+      "updated_at": "2025-02-16T09:15:00Z",
+      "contact_phone": "+91 98450 11223"
     }
   },
   {
     "model": "orders.order",
     "pk": 4,
     "fields": {
+      "shop": 1,
       "user": 2,
       "product": 10,
       "product_name": "CoolBreeze Universal AC Remote Control",
@@ -260,13 +444,15 @@
       "tracking_number": "",
       "delivery": "14, Residency Road, Shivajinagar, Bangalore - 560025",
       "created_at": "2025-04-28T16:45:00Z",
-      "updated_at": "2025-04-28T16:45:00Z"
+      "updated_at": "2025-04-28T16:45:00Z",
+      "contact_phone": "+91 98450 11223"
     }
   },
   {
     "model": "orders.order",
     "pk": 5,
     "fields": {
+      "shop": 1,
       "user": 2,
       "product": 5,
       "product_name": "CoolBreeze 1 Ton 5 Star Inverter Split AC",
@@ -276,13 +462,15 @@
       "tracking_number": "",
       "delivery": "14, Residency Road, Shivajinagar, Bangalore - 560025",
       "created_at": "2025-04-30T20:00:00Z",
-      "updated_at": "2025-04-30T20:00:00Z"
+      "updated_at": "2025-04-30T20:00:00Z",
+      "contact_phone": "+91 98450 11223"
     }
   },
   {
     "model": "orders.order",
     "pk": 6,
     "fields": {
+      "shop": 1,
       "user": 3,
       "product": 6,
       "product_name": "CoolBreeze 2 Ton 5 Star Inverter Cassette AC",
@@ -292,13 +480,15 @@
       "tracking_number": "EK556612309",
       "delivery": "7, Linking Road, Bandra West, Mumbai - 400050",
       "created_at": "2025-04-27T11:00:00Z",
-      "updated_at": "2025-04-27T11:00:00Z"
+      "updated_at": "2025-04-27T11:00:00Z",
+      "contact_phone": "+91 99001 44556"
     }
   },
   {
     "model": "orders.order",
     "pk": 7,
     "fields": {
+      "shop": 1,
       "user": 3,
       "product": 4,
       "product_name": "CoolBreeze 2 Ton 3 Star Split AC",
@@ -308,13 +498,15 @@
       "tracking_number": "BD77412390",
       "delivery": "7, Linking Road, Bandra West, Mumbai - 400050",
       "created_at": "2025-03-01T08:30:00Z",
-      "updated_at": "2025-03-01T08:30:00Z"
+      "updated_at": "2025-03-01T08:30:00Z",
+      "contact_phone": "+91 99001 44556"
     }
   },
   {
     "model": "orders.order",
     "pk": 8,
     "fields": {
+      "shop": 1,
       "user": 4,
       "product": 1,
       "product_name": "CoolBreeze 1 Ton 3 Star Window AC",
@@ -324,13 +516,15 @@
       "tracking_number": "DL33219876",
       "delivery": "23, Anna Salai, Teynampet, Chennai - 600018",
       "created_at": "2025-03-15T13:20:00Z",
-      "updated_at": "2025-03-15T13:20:00Z"
+      "updated_at": "2025-03-15T13:20:00Z",
+      "contact_phone": "+95 9 421 556 778"
     }
   },
   {
     "model": "orders.order",
     "pk": 9,
     "fields": {
+      "shop": 1,
       "user": 4,
       "product": 8,
       "product_name": "CoolBreeze 2 Ton Tower AC",
@@ -340,13 +534,15 @@
       "tracking_number": "BD10293847",
       "delivery": "23, Anna Salai, Teynampet, Chennai - 600018",
       "created_at": "2025-04-25T17:10:00Z",
-      "updated_at": "2025-04-25T17:10:00Z"
+      "updated_at": "2025-04-25T17:10:00Z",
+      "contact_phone": "+95 9 421 556 778"
     }
   },
   {
     "model": "orders.order",
     "pk": 10,
     "fields": {
+      "shop": 1,
       "user": 3,
       "product": 7,
       "product_name": "CoolBreeze 1.5 Ton Portable AC",
@@ -356,13 +552,15 @@
       "tracking_number": "",
       "delivery": "7, Linking Road, Bandra West, Mumbai - 400050",
       "created_at": "2025-05-01T10:00:00Z",
-      "updated_at": "2025-05-01T10:00:00Z"
+      "updated_at": "2025-05-01T10:00:00Z",
+      "contact_phone": "+91 99001 44556"
     }
   },
   {
     "model": "orders.order",
     "pk": 11,
     "fields": {
+      "shop": 1,
       "user": 5,
       "product": 6,
       "product_name": "CoolBreeze 2 Ton 5 Star Inverter Cassette AC",
@@ -372,13 +570,15 @@
       "tracking_number": "BD55120931",
       "delivery": "No. 12, Bogyoke Aung San Road, Yangon",
       "created_at": "2025-11-02T09:15:00Z",
-      "updated_at": "2025-11-02T09:15:00Z"
+      "updated_at": "2025-11-02T09:15:00Z",
+      "contact_phone": "+91 97411 77889"
     }
   },
   {
     "model": "orders.order",
     "pk": 12,
     "fields": {
+      "shop": 1,
       "user": 5,
       "product": 9,
       "product_name": "CoolBreeze AC Voltage Stabilizer 5KVA",
@@ -388,13 +588,15 @@
       "tracking_number": "DL77310452",
       "delivery": "No. 12, Bogyoke Aung San Road, Yangon",
       "created_at": "2025-12-05T14:40:00Z",
-      "updated_at": "2025-12-05T14:40:00Z"
+      "updated_at": "2025-12-05T14:40:00Z",
+      "contact_phone": "+91 97411 77889"
     }
   },
   {
     "model": "orders.order",
     "pk": 13,
     "fields": {
+      "shop": 1,
       "user": 5,
       "product": 10,
       "product_name": "CoolBreeze Universal AC Remote Control",
@@ -404,7 +606,98 @@
       "tracking_number": "",
       "delivery": "No. 12, Bogyoke Aung San Road, Yangon",
       "created_at": "2025-12-10T18:05:00Z",
-      "updated_at": "2025-12-10T18:05:00Z"
+      "updated_at": "2025-12-10T18:05:00Z",
+      "contact_phone": "+91 97411 77889"
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 14,
+    "fields": {
+      "shop": 2,
+      "user": 3,
+      "product": 11,
+      "product_name": "FreshBrew Espresso Machine Pro",
+      "amount": "18999.00",
+      "status": "delivered",
+      "carrier": "Delhivery",
+      "tracking_number": "DL55021934",
+      "delivery": "22, MG Road, Pune - 411001",
+      "created_at": "2025-05-02T09:15:00Z",
+      "updated_at": "2025-05-02T09:15:00Z",
+      "contact_phone": "+91 99001 44556"
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 15,
+    "fields": {
+      "shop": 2,
+      "user": 4,
+      "product": 12,
+      "product_name": "FreshBrew Single-Origin Beans 1 kg",
+      "amount": "1499.00",
+      "status": "dispatched",
+      "carrier": "Ekart",
+      "tracking_number": "EK77310452",
+      "delivery": "9, Park Street, Kolkata - 700016",
+      "created_at": "2025-05-06T14:40:00Z",
+      "updated_at": "2025-05-06T14:40:00Z",
+      "contact_phone": "+95 9 421 556 778"
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 16,
+    "fields": {
+      "shop": 3,
+      "user": 2,
+      "product": 13,
+      "product_name": "UrbanThreads Denim Jacket",
+      "amount": "3499.00",
+      "status": "pending",
+      "carrier": "",
+      "tracking_number": "",
+      "delivery": "14, Residency Road, Shivajinagar, Bangalore - 560025",
+      "created_at": "2025-05-08T11:05:00Z",
+      "updated_at": "2025-05-08T11:05:00Z",
+      "contact_phone": "+91 98450 11223"
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 17,
+    "fields": {
+      "shop": 3,
+      "user": 5,
+      "product": 14,
+      "product_name": "UrbanThreads Running Sneakers",
+      "amount": "4299.00",
+      "status": "dispatched",
+      "carrier": "BlueDart",
+      "tracking_number": "BD10457788",
+      "delivery": "Yangon, Myanmar",
+      "created_at": "2025-05-09T16:20:00Z",
+      "updated_at": "2025-05-09T16:20:00Z",
+      "contact_phone": "+91 97411 77889"
+    }
+  },
+  {
+    "model": "orders.order",
+    "pk": 18,
+    "fields": {
+      "shop": 2,
+      "user": 5,
+      "product": 11,
+      "product_name": "FreshBrew Espresso Machine Pro",
+      "amount": "18999.00",
+      "status": "cancelled",
+      "carrier": "",
+      "tracking_number": "",
+      "delivery": "No. 12, Bogyoke Aung San Road, Yangon",
+      "created_at": "2025-12-08T11:30:00Z",
+      "updated_at": "2025-12-09T10:00:00Z",
+      "contact_phone": "+91 97411 77889"
     }
   },
   {

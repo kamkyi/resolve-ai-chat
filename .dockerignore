@@ -1,0 +1,23 @@
+# Keep the image small and free of secrets
+.git
+.github
+.env
+.env.*
+!.env.example
+bin/
+include/
+lib/
+lib64/
+share/
+pyvenv.cfg
+venv/
+.venv/
+**/__pycache__/
+**/*.pyc
+**/media/
+**/db.sqlite3
+docs/
+*.md
+.DS_Store
+.idea/
+.vscode/

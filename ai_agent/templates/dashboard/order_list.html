@@ -1,0 +1,37 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0">Orders <span class="text-secondary fs-6">({{ orders|length }})</span></h1>
+  <form class="d-flex gap-2" method="get">
+    <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">All statuses</option>
+      {% for value, label in status_choices %}<option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <input name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Product, tracking, customer">
+    <button class="btn btn-sm btn-primary"><i class="bi bi-search"></i></button>
+  </form>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="bg-staff-soft"><tr><th>#</th><th>Product</th><th>Customer</th><th class="text-end">Amount</th><th>Status</th><th>Placed</th></tr></thead>
+      <tbody>
+        {% for order in orders %}
+        <tr role="button" onclick="location.href='{% url 'dashboard:order_detail' order.pk %}'">
+          <td class="fw-semibold">{{ order.id }}</td>
+          <td>{{ order.product_name }}</td>
+          <td>{{ order.user.username|default:"—" }}</td>
+          <td class="text-end">${{ order.amount }}</td>
+          <td>{% include "orders/_status_badge.html" with status=order.status label=order.get_status_display %}</td>
+          <td class="text-secondary small">{{ order.created_at|date:"M d, Y" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-secondary py-4">No orders match.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -7,16 +7,22 @@ from orders.models import Order, TimeStampAbstract
 class Conversation(TimeStampAbstract):
     STATUS_CHOICES = [("open", "Open"), ("closed", "Closed")]
 
+    class Mode(models.TextChoices):
+        AI = "ai", "AI assistant"
+        HUMAN = "human", "Shop staff"
+
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="conversations")
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="conversations")
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="open")
+    mode = models.CharField(max_length=10, choices=Mode.choices, default=Mode.AI)
+    active_agent = models.CharField(max_length=20, blank=True)
 
     def __str__(self):
         return f"Conversation #{self.id} — Order #{self.order_id} ({self.status})"
 
 
 class Message(TimeStampAbstract):
-    ROLE_CHOICES = [("user", "User"), ("assistant", "Assistant"), ("tool", "Tool")]
+    ROLE_CHOICES = [("user", "User"), ("assistant", "Assistant"), ("staff", "Shop staff"), ("tool", "Tool")]
 
     conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="messages")
     role = models.CharField(max_length=10, choices=ROLE_CHOICES)
@@ -35,6 +41,9 @@ class AgentLog(TimeStampAbstract):
         ("tool_call", "Tool call"),
         ("tool_result", "Tool result"),
         ("reply", "Reply"),
+        ("triage", "Triage"),
+        ("handoff", "Agent handoff"),
+        ("escalation", "Escalation"),
         ("error", "Error"),
     ]
 
@@ -48,3 +57,42 @@ class AgentLog(TimeStampAbstract):
 
     def __str__(self):
         return f"{self.event} {self.tool_name}".strip()
+
+
+class Escalation(TimeStampAbstract):
+    class Severity(models.TextChoices):
+        LOW = "low", "Low"
+        MEDIUM = "medium", "Medium"
+        HIGH = "high", "High"
+        CRITICAL = "critical", "Critical"
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        ACKNOWLEDGED = "acknowledged", "Acknowledged"
+        RESOLVED = "resolved", "Resolved"
+
+    shop = models.ForeignKey("shops.Shop", on_delete=models.CASCADE, related_name="escalations")
+    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="escalations")
+    severity = models.CharField(max_length=10, choices=Severity.choices)
+    status = models.CharField(max_length=15, choices=Status.choices, default=Status.OPEN)
+    reason = models.CharField(max_length=255)
+    trigger_message = models.TextField(blank=True)
+    source = models.CharField(max_length=30, help_text="What raised it: keywords, classifier or an agent.")
+    assigned_to = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    acknowledged_at = models.DateTimeField(null=True, blank=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    resolution_notes = models.TextField(blank=True)
+    call_outcome = models.TextField(blank=True)
+    called_at = models.DateTimeField(null=True, blank=True)
+    sla_alerted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["shop", "status"])]
+
+    def __str__(self):
+        return f"{self.get_severity_display()} escalation #{self.pk} ({self.status})"
+
+    @property
+    def is_open(self):
+        return self.status != self.Status.RESOLVED

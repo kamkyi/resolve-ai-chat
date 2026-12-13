@@ -1,0 +1,42 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Escalations{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0">Escalations</h1>
+  <div class="btn-group btn-group-sm">
+    <a href="?status=active" class="btn {% if status == 'active' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Active</a>
+    <a href="?status=resolved" class="btn {% if status == 'resolved' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Resolved</a>
+  </div>
+</div>
+<div class="card border-0 shadow-sm">
+  <div class="list-group list-group-flush" id="escalation-list">
+    {% for esc in escalations %}
+    <a href="{% url 'dashboard:escalation_detail' esc.pk %}" class="list-group-item list-group-item-action py-3 {% if esc.severity == 'critical' and esc.status == 'open' %}border-start border-4 border-danger{% endif %}">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+          <div class="fw-semibold">{{ esc.conversation.user.get_full_name|default:esc.conversation.user.username }} · order #{{ esc.conversation.order_id }}</div>
+          <div class="small">{{ esc.reason }}</div>
+          {% if esc.trigger_message %}<div class="small text-secondary fst-italic">“{{ esc.trigger_message|truncatechars:120 }}”</div>{% endif %}
+        </div>
+        <div class="text-end text-nowrap">
+          {% include "dashboard/_severity_badge.html" with severity=esc.severity %}
+          <div class="small text-secondary mt-1">{{ esc.get_status_display }} · {{ esc.created_at|timesince }} ago</div>
+        </div>
+      </div>
+    </a>
+    {% empty %}
+    <div class="list-group-item text-center text-secondary py-5">
+      {% if status == 'active' %}<i class="bi bi-emoji-smile fs-3 d-block mb-2"></i>No open escalations. New ones appear here instantly.{% else %}No resolved escalations yet.{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  // A new escalation arrived while this list is open: reload to show it in severity order.
+  document.addEventListener("staff:event", ({ detail }) => {
+    if ({% if status == 'active' %}true{% else %}false{% endif %}) setTimeout(() => location.reload(), 600);
+  });
+</script>
+{% endblock %}

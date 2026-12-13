@@ -1,4 +1,5 @@
 // Support chat: posts to /api/chat/ and renders the agent's Server-Sent Events stream.
+// When the shop manager takes over, their replies arrive live over /ws/chat/<conversation_id>/.
 (() => {
   const chat = document.getElementById("chat");
   if (!chat) return;
@@ -9,11 +10,24 @@
   const button = form.querySelector("button");
   const csrfToken = form.querySelector("[name=csrfmiddlewaretoken]").value;
   const { orderId, chatUrl } = chat.dataset;
+  const title = document.getElementById("chat-title");
+  const badge = document.getElementById("chat-badge");
+  let conversationId = chat.dataset.conversationId;
+  let mode = chat.dataset.mode || "ai";
+  let socket = null;
 
   const TOOL_LABELS = {
     get_order_details: "Looking up order details…",
     get_refund_history: "Checking refund history…",
     check_delivery_status: "Checking delivery status…",
+    search_policy: "Checking the shop policy…",
+    create_refund_request: "Recording your refund request…",
+    escalate_to_admin: "Alerting the shop manager…",
+  };
+  const AGENT_LABELS = {
+    refund: "Refund specialist",
+    complaint: "Customer care specialist",
+    general: "Support assistant",
   };
 
   const scrollDown = () => { messages.scrollTop = messages.scrollHeight; };
@@ -26,6 +40,42 @@
     messages.appendChild(bubble);
     scrollDown();
     return bubble;
+  }
+
+  function addStaffBubble(text) {
+    const bubble = document.createElement("div");
+    bubble.className = "chat-bubble chat-staff rounded-3 px-3 py-2 small align-self-start";
+    const who = document.createElement("div");
+    who.className = "fw-semibold small";
+    who.textContent = "Shop manager";
+    bubble.append(who, text);
+    messages.appendChild(bubble);
+    scrollDown();
+  }
+
+  function setMode(next) {
+    if (next === mode) return;
+    mode = next;
+    const human = mode === "human";
+    title.textContent = human ? "Shop manager" : "AI Assistant";
+    badge.textContent = human ? "Live" : "Gemini";
+    addStatus(human ? "A shop manager is handling this chat now." : "The AI assistant is back. The shop manager has finished.");
+  }
+
+  // Live updates from the shop: manager replies and AI/human mode changes.
+  function connectSocket(delay = 1000) {
+    if (!conversationId || socket) return;
+    socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/chat/${conversationId}/`);
+    socket.onmessage = ({ data }) => {
+      const { event, payload } = JSON.parse(data);
+      if (event === "chat.message" && payload.role === "staff") addStaffBubble(payload.content);
+      if (event === "chat.mode") setMode(payload.mode);
+    };
+    socket.onopen = () => { delay = 1000; };
+    socket.onclose = ({ code }) => {
+      socket = null;
+      if (code !== 4403) setTimeout(() => connectSocket(Math.min(delay * 2, 30000)), delay);
+    };
   }
 
   function addStatus(text) {
@@ -71,7 +121,18 @@
     }
 
     for await (const event of readEvents(response)) {
-      if (event.type === "tool_call") {
+      if (event.type === "conversation") {
+        if (!conversationId) { conversationId = String(event.id); connectSocket(); }
+        if (event.mode === "human") setMode("human");
+      } else if (event.type === "human_mode") {
+        reply.remove(); // the manager answers in person
+      } else if (event.type === "agent_handoff") {
+        addStatus(`${AGENT_LABELS[event.agent] || "Specialist"} is helping you…`);
+        messages.appendChild(reply);
+      } else if (event.type === "escalated") {
+        addStatus(event.severity === "critical" ? "Shop manager alerted." : "The shop owner has been notified.");
+        messages.appendChild(reply);
+      } else if (event.type === "tool_call") {
         addStatus(TOOL_LABELS[event.name] || `Using ${event.name}…`);
         messages.appendChild(reply); // keep the reply bubble below the status lines
       } else if (event.type === "token") {
@@ -88,6 +149,8 @@
     }
     if (!started) reply.remove();
   }
+
+  connectSocket();
 
   form.addEventListener("submit", async event => {
     event.preventDefault();

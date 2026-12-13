@@ -1,0 +1,20 @@
+{% extends "dashboard/base.html" %}
+{% block title %}AI conversations{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">AI conversations</h1>
+<div class="card border-0 shadow-sm">
+  <div class="list-group list-group-flush">
+    {% for convo in conversations %}
+    <a href="{% url 'dashboard:order_detail' convo.order_id %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2">
+      <div>
+        <div class="fw-semibold">{{ convo.user.username }} · order #{{ convo.order_id }}</div>
+        <small class="text-secondary">{{ convo.order.product_name }} · {{ convo.message_count }} message{{ convo.message_count|pluralize }} · last activity {{ convo.updated_at|timesince }} ago</small>
+      </div>
+      <span class="badge {% if convo.status == 'open' %}text-bg-primary{% else %}text-bg-secondary{% endif %}">{{ convo.get_status_display }}</span>
+    </a>
+    {% empty %}
+    <div class="list-group-item text-secondary py-4 text-center">No customer has chatted with the AI assistant yet.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

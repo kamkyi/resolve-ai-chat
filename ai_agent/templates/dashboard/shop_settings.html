@@ -1,0 +1,28 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Shop settings{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Shop settings</h1>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm"><div class="card-body">
+      <form method="post">{% csrf_token %}
+        {% include "dashboard/_form_fields.html" %}
+        <button class="btn btn-primary">Save</button>
+      </form>
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white"><h2 class="h6 mb-0">Team</h2></div>
+      <ul class="list-group list-group-flush">
+        {% for member in members %}
+        <li class="list-group-item d-flex justify-content-between">
+          <span>{{ member.user.get_full_name|default:member.user.username }}<div class="small text-secondary">{{ member.user.email }}</div></span>
+          <span class="badge {% if member.role == 'owner' %}text-bg-primary{% else %}text-bg-secondary{% endif %} align-self-center">{{ member.get_role_display }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

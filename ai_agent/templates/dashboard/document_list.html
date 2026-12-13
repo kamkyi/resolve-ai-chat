@@ -1,0 +1,49 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Knowledge base{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-1">Knowledge base</h1>
+    <p class="text-secondary small mb-0">
+      <strong>CAG</strong> documents are always in the AI's context: use them for short, critical rules such as the refund policy.
+      <strong>RAG</strong> documents are searched when relevant: use them for long documents such as terms or FAQs.
+    </p>
+  </div>
+  <a href="{% url 'dashboard:document_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add document</a>
+</div>
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="bg-staff-soft"><tr><th>Title</th><th>Category</th><th>Mode</th><th>Status</th><th>Updated</th><th></th></tr></thead>
+      <tbody>
+        {% for doc in documents %}
+        <tr class="{% if not doc.is_active %}opacity-50{% endif %}">
+          <td><a class="text-staff fw-semibold" href="{% url 'dashboard:document_edit' doc.pk %}">{{ doc.title }}</a>
+            {% if doc.file %}<div class="small text-secondary"><i class="bi bi-paperclip"></i>{{ doc.file.name|cut:"knowledge/"|truncatechars:40 }}</div>{% endif %}</td>
+          <td class="small">{{ doc.get_category_display }}</td>
+          <td><span class="badge {% if doc.mode == 'cag' %}text-bg-dark{% else %}bg-staff-soft text-staff{% endif %}">{{ doc.mode|upper }}</span>
+            {% if doc.mode == 'rag' and doc.status == 'ready' %}<div class="small text-secondary">{{ doc.chunk_count }} chunk{{ doc.chunk_count|pluralize }}</div>{% endif %}</td>
+          <td>
+            {% if doc.status == 'ready' %}<span class="badge text-bg-success">Ready</span>
+            {% elif doc.status == 'failed' %}<span class="badge text-bg-danger" title="{{ doc.error }}">Failed</span><div class="small text-danger">{{ doc.error|truncatechars:60 }}</div>
+            {% else %}<span class="badge text-bg-warning">Pending</span>{% endif %}
+            {% if not doc.is_active %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}
+          </td>
+          <td class="small text-secondary">{{ doc.updated_at|date:"M d, Y" }}</td>
+          <td class="text-end text-nowrap">
+            <form method="post" action="{% url 'dashboard:document_reindex' doc.pk %}" class="d-inline">{% csrf_token %}
+              <button class="btn btn-sm btn-outline-secondary" title="Re-index"><i class="bi bi-arrow-repeat"></i></button></form>
+            <form method="post" action="{% url 'dashboard:document_delete' doc.pk %}" class="d-inline" onsubmit="return confirm('Delete this document?')">{% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button></form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-secondary py-5">
+          No documents yet. Add your refund policy as a CAG document so the AI follows it.
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

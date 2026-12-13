@@ -1,0 +1,97 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Escalation #{{ escalation.pk }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a class="text-staff" href="{% url 'dashboard:escalation_list' %}">Escalations</a></li>
+  <li class="breadcrumb-item active">#{{ escalation.pk }}</li>
+</ol></nav>
+
+<div class="row g-4">
+  <!-- Live chat with the customer -->
+  <div class="col-lg-7 order-1">
+    <div class="card border-0 shadow-sm d-flex flex-column" style="height: min(75vh, 720px)" id="takeover"
+         data-conversation-id="{{ conversation.pk }}" data-reply-url="{% url 'dashboard:escalation_reply' escalation.pk %}">
+      <div class="card-header bg-white d-flex align-items-center gap-2">
+        <i class="bi bi-chat-dots text-staff"></i>
+        <span class="fw-semibold">Chat with {{ conversation.user.get_full_name|default:conversation.user.username }}</span>
+        <span id="mode-badge" class="badge ms-auto {% if conversation.mode == 'human' %}bg-danger{% else %}text-bg-secondary{% endif %}">
+          {% if conversation.mode == 'human' %}You are handling this chat{% else %}AI is replying{% endif %}</span>
+      </div>
+      <div class="card-body flex-grow-1 d-flex flex-column gap-2 overflow-auto" id="takeover-messages">
+        {% for msg in chat_messages %}
+        <div class="rounded-3 px-3 py-2 small {% if msg.role == 'user' %}bg-light align-self-start{% elif msg.role == 'staff' %}bg-primary text-white align-self-end{% else %}bg-staff-soft align-self-end{% endif %}" style="max-width:85%; white-space:pre-wrap">
+          <div class="fw-semibold small opacity-75">{% if msg.role == 'user' %}{{ conversation.user.username }}{% elif msg.role == 'staff' %}You (shop){% else %}AI assistant{% endif %} · {{ msg.created_at|time:"H:i" }}</div>{{ msg.content }}</div>
+        {% endfor %}
+      </div>
+      <div class="card-footer bg-white">
+        {% if escalation.is_open %}
+        <form id="takeover-form" class="input-group" autocomplete="off">
+          {% csrf_token %}
+          <input id="takeover-input" class="form-control" maxlength="2000" placeholder="Reply as {{ request.shop.name }}… (the AI pauses while you handle the chat)" required>
+          <button class="btn btn-primary"><i class="bi bi-send"></i></button>
+        </form>
+        {% else %}
+        <div class="text-secondary small">This escalation is resolved.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Escalation facts and actions -->
+  <div class="col-lg-5 order-2">
+    <div class="card border-0 shadow-sm mb-3 {% if escalation.severity == 'critical' %}border-start border-4 border-danger{% endif %}">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <h1 class="h5 mb-0">Escalation #{{ escalation.pk }}</h1>
+          {% include "dashboard/_severity_badge.html" with severity=escalation.severity %}
+        </div>
+        <p class="mb-1">{{ escalation.reason }}</p>
+        {% if escalation.trigger_message %}<p class="small fst-italic text-secondary">“{{ escalation.trigger_message }}”</p>{% endif %}
+        <dl class="row small mb-0">
+          <dt class="col-5">Status</dt><dd class="col-7">{{ escalation.get_status_display }}{% if escalation.assigned_to %} · {{ escalation.assigned_to.username }}{% endif %}</dd>
+          <dt class="col-5">Raised</dt><dd class="col-7">{{ escalation.created_at|date:"M d, H:i" }} ({{ escalation.created_at|timesince }} ago) by {{ escalation.source }}</dd>
+          <dt class="col-5">Customer</dt><dd class="col-7">{{ conversation.user.get_full_name|default:conversation.user.username }}<div class="text-secondary">{{ conversation.user.email }}</div></dd>
+          <dt class="col-5">Phone</dt><dd class="col-7">{{ order.contact_phone|default:"—" }}</dd>
+          <dt class="col-5">Order</dt><dd class="col-7"><a class="text-staff" href="{% url 'dashboard:order_detail' order.pk %}">#{{ order.pk }}</a> · {{ order.product_name }} · ${{ order.amount }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    {% if escalation.is_open %}
+    <div class="card border-0 shadow-sm mb-3"><div class="card-body d-grid gap-2">
+      {% if escalation.status == 'open' %}
+      <form method="post" action="{% url 'dashboard:escalation_acknowledge' escalation.pk %}">{% csrf_token %}
+        <button class="btn btn-outline-primary w-100"><i class="bi bi-hand-thumbs-up me-1"></i>Acknowledge (I'm on it)</button></form>
+      {% endif %}
+      {% if order.contact_phone %}
+      <a class="btn btn-success" href="tel:{{ order.contact_phone }}"><i class="bi bi-telephone me-1"></i>Call {{ order.contact_phone }}</a>
+      {% endif %}
+      <form method="post" action="{% url 'dashboard:escalation_call' escalation.pk %}" class="input-group input-group-sm">{% csrf_token %}
+        <input name="outcome" class="form-control" placeholder="Call outcome, e.g. calmed down, reship agreed" value="{{ escalation.call_outcome }}">
+        <button class="btn btn-outline-secondary">Save</button>
+      </form>
+      {% if escalation.called_at %}<div class="small text-secondary">Call logged {{ escalation.called_at|date:"M d, H:i" }}</div>{% endif %}
+    </div></div>
+
+    <div class="card border-0 shadow-sm"><div class="card-body">
+      <form method="post" action="{% url 'dashboard:escalation_resolve' escalation.pk %}">{% csrf_token %}
+        <label class="form-label fw-semibold" for="notes">Resolve</label>
+        <textarea id="notes" name="notes" rows="3" class="form-control mb-2" placeholder="What happened and what you agreed with the customer"></textarea>
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" name="return_to_ai" id="return_to_ai" checked>
+          <label class="form-check-label small" for="return_to_ai">Hand the chat back to the AI assistant</label>
+        </div>
+        <button class="btn btn-primary w-100"><i class="bi bi-check2-circle me-1"></i>Mark resolved</button>
+      </form>
+    </div></div>
+    {% else %}
+    <div class="card border-0 shadow-sm"><div class="card-body small">
+      <div class="fw-semibold">Resolved {{ escalation.resolved_at|date:"M d, H:i" }}</div>
+      <div>{{ escalation.resolution_notes|default:"No notes." }}</div>
+      {% if escalation.call_outcome %}<div class="mt-2"><span class="fw-semibold">Call:</span> {{ escalation.call_outcome }}</div>{% endif %}
+    </div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}{% load static %}<script src="{% static 'dashboard/takeover.js' %}"></script>{% endblock %}

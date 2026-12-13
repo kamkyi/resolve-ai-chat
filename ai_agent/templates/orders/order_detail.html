@@ -10,10 +10,19 @@
   .timeline li::before { content: ""; position: absolute; left: -1.75rem; top: .3rem; width: .75rem; height: .75rem;
                          border-radius: 50%; background: var(--bs-primary); border: 2px solid #fff; }
   .chat-card { height: 70vh; min-height: 420px; }
+  .chat-messages { overflow-y: auto; overscroll-behavior: contain; }
+  .chat-status { font-size: .75rem; }
+  .chat-staff { background: #fef3c7; border: 1px solid #fcd34d; }
+  .chat-bubble { max-width: 85%; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .chat-card .card-footer { padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
   @media (min-width: 992px) { .chat-card { position: sticky; top: 1rem; } }
-  .chat-messages { overflow-y: auto; }
-    .chat-status { font-size: .75rem; }
-  .chat-bubble { max-width: 85%; white-space: pre-wrap; word-wrap: break-word; }
+  /* Mobile: chat first, fills the screen, larger tap targets */
+  @media (max-width: 991.98px) {
+    .chat-card { height: calc(100dvh - 8rem); min-height: 360px; }
+    .chat-bubble { max-width: 90%; font-size: .9375rem; }
+    #chat-input { font-size: 16px; } /* stops iOS zoom on focus */
+    #chat-form .btn { min-width: 3rem; }
+  }
 </style>
 {% endblock %}
 
@@ -27,7 +36,7 @@
 
 <div class="row g-4">
   <!-- Order info + history -->
-  <div class="col-lg-8">
+  <div class="col-lg-8 order-2 order-lg-1">
     <div class="card border-0 shadow-sm mb-4">
       <div class="card-header bg-white d-flex justify-content-between align-items-center">
         <h1 class="h5 mb-0">Order #{{ order.id }}</h1>
@@ -74,17 +83,22 @@
   </div>
 
   <!-- AI chat: streams from /api/chat/ -->
-  <div class="col-lg-4">
-    <div class="card border-0 shadow-sm chat-card d-flex flex-column" id="chat" data-order-id="{{ order.id }}" data-chat-url="{% url 'chat' %}">
+  <div class="col-lg-4 order-1 order-lg-2">
+    <div class="card border-0 shadow-sm chat-card d-flex flex-column" id="chat" data-order-id="{{ order.id }}" data-chat-url="{% url 'chat' %}"
+         data-conversation-id="{{ conversation.pk|default:'' }}" data-mode="{{ conversation.mode|default:'ai' }}">
       <div class="card-header bg-primary text-white d-flex align-items-center gap-2">
         <i class="bi bi-robot"></i>
-        <span class="fw-semibold">AI Assistant</span>
-        <span class="badge text-bg-light ms-auto">Gemini</span>
+        <span class="fw-semibold" id="chat-title">{% if conversation.mode == 'human' %}Shop manager{% else %}AI Assistant{% endif %}</span>
+        <span class="badge text-bg-light ms-auto" id="chat-badge">{% if conversation.mode == 'human' %}Live{% else %}Gemini{% endif %}</span>
       </div>
       <div class="card-body chat-messages flex-grow-1 d-flex flex-column gap-2" id="chat-messages">
         <div class="chat-bubble bg-light rounded-3 px-3 py-2 align-self-start small">Hi {{ user.username }}! How can I help with order #{{ order.id }}?</div>
         {% for msg in chat_history %}
+        {% if msg.role == 'staff' %}
+        <div class="chat-bubble chat-staff rounded-3 px-3 py-2 small align-self-start"><div class="fw-semibold small">Shop manager</div>{{ msg.content }}</div>
+        {% else %}
         <div class="chat-bubble rounded-3 px-3 py-2 small {% if msg.role == 'user' %}bg-primary text-white align-self-end{% else %}bg-light align-self-start{% endif %}">{{ msg.content }}</div>
+        {% endif %}
         {% endfor %}
       </div>
       <div class="card-footer bg-white">

@@ -1,16 +1,24 @@
-"""Tools the support agent can call. Every tool is scoped to one user."""
+"""Tools the support agent can call. Every tool is scoped to one user (and shop, when given)."""
 from langchain_core.tools import tool
 
-from orders.models import Order
+from knowledge.services import retriever
+from orders.models import Order, RefundRequest
 
 NOT_FOUND = {"error": "Order not found"}
 
 
-def build_tools(user):
-    """Return the agent's tools, bound to `user` so they only see that user's orders."""
+def build_tools(user, shop=None, conversation=None):
+    """Return the agent's tools, bound to `user` (and `shop`) so they only see that user's orders.
+
+    With a `conversation`, the action tools are added too: they create pending refund
+    requests and escalations, never final decisions.
+    """
+    orders = Order.objects.filter(user=user)
+    if shop is not None:
+        orders = orders.for_shop(shop)
 
     def _get_order(order_id):
-        return Order.objects.filter(pk=order_id, user=user).first()
+        return orders.filter(pk=order_id).first()
 
     @tool
     def get_order_details(order_id: int) -> dict:
@@ -62,4 +70,48 @@ def build_tools(user):
             "summary": summaries.get(order.status, f"Status: {order.status}."),
         }
 
-    return [get_order_details, get_refund_history, check_delivery_status]
+    tools = [get_order_details, get_refund_history, check_delivery_status]
+
+    if shop is not None:
+
+        @tool
+        def search_policy(question: str) -> dict:
+            """Search the shop's policy documents (terms, privacy, shipping, FAQ) for passages that answer a question."""
+            results = retriever.search(shop, question)
+            if not results:
+                return {"results": [], "note": "No matching policy text found."}
+            return {"results": [{"document": r.document_title, "text": r.content} for r in results]}
+
+        tools.append(search_policy)
+
+    if conversation is not None:
+        from .escalation import escalate
+
+        @tool
+        def create_refund_request(order_id: int, reason: str) -> dict:
+            """Record a refund request for the shop team to approve or deny. Use only after checking the refund policy and refund history, and after the customer confirms they want a refund."""
+            order = _get_order(order_id)
+            if not order:
+                return NOT_FOUND
+            existing = order.refund_requests.filter(status="pending").first()
+            if existing:
+                return {"status": "already_pending", "refund_request_id": existing.pk,
+                        "note": "A refund request for this order is already waiting for the shop team."}
+            refund = RefundRequest.objects.create(order=order, user=user, reason=reason[:2000])
+            return {"status": "pending", "refund_request_id": refund.pk,
+                    "note": "Recorded. The shop team decides within 2 business days."}
+
+        @tool
+        def escalate_to_admin(reason: str, critical: bool = False) -> dict:
+            """Alert the shop owner about this conversation. Use when the customer is very unhappy, the problem is outside the policy, or you cannot resolve it. Set critical=True only for threats, legal action, police or abuse: the shop manager then takes over the chat."""
+            last_user_message = conversation.messages.filter(role="user").order_by("-created_at").first()
+            escalation = escalate(
+                conversation, severity="critical" if critical else "high", reason=reason, source="agent",
+                trigger_message=last_user_message.content if last_user_message else "",
+            )
+            return {"escalation_id": escalation.pk, "severity": escalation.severity,
+                    "note": "The shop owner has been alerted and will follow up."}
+
+        tools += [create_refund_request, escalate_to_admin]
+
+    return tools

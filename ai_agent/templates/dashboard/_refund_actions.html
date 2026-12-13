@@ -1,0 +1,6 @@
+<form method="post" action="{% url 'dashboard:refund_decide' refund.pk %}" class="d-inline-flex gap-1 mt-1">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button name="decision" value="approve" class="btn btn-sm btn-success" onclick="return confirm('Approve this refund?')"><i class="bi bi-check-lg"></i> Approve</button>
+  <button name="decision" value="deny" class="btn btn-sm btn-outline-danger" onclick="return confirm('Deny this refund?')"><i class="bi bi-x-lg"></i> Deny</button>
+</form>

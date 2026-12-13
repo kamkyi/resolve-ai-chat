@@ -1,0 +1,90 @@
+# Full stack: app (HTTP + WebSockets), SLA watcher, MySQL and Redis.
+#
+#   docker compose up --build          # build and start everything
+#   open http://localhost:8000         # sign in with any demo user, password control7
+#   WEB_PORT=8088 docker compose up --build   # if port 8000 is already in use
+#
+# The first start migrates the database and loads the demo data automatically.
+# Values come from .env in this folder (copy .env.example). DB_PASSWORD is also MySQL's root password.
+# MySQL and Redis are only reachable inside the compose network, so they never clash with local ones.
+#   docker compose exec mysql mysql -uroot -p     # open a MySQL shell
+#   docker compose down -v                        # stop and delete the database (next start reloads the demo)
+
+x-app: &app
+  image: resolve-ai:latest
+  env_file: .env
+  environment:
+    DB_HOST: mysql
+    DB_PORT: "3306"
+    DB_USER: root
+    DB_PASSWORD: ${DB_PASSWORD:-resolve-ai}
+    DB_NAME: ${DB_NAME:-ai_agent}
+    REDIS_URL: redis://redis:6379/0
+    CHANNEL_LAYER_BACKEND: redis
+    DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+  depends_on:
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  web:
+    <<: *app
+    build: .
+    ports:
+      - "${WEB_PORT:-8000}:8000"   # WEB_PORT=8088 docker compose up   if 8000 is busy
+    volumes:
+      - media:/app/ai_agent/media
+    healthcheck:   # healthy once migrations and demo data are done and the server answers
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/login/')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  escalation-watcher:
+    <<: *app
+    environment:
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-resolve-ai}
+      DB_NAME: ${DB_NAME:-ai_agent}
+      REDIS_URL: redis://redis:6379/0
+      CHANNEL_LAYER_BACKEND: redis
+      RUN_MIGRATIONS: "0"
+    depends_on:
+      web:
+        condition: service_healthy
+    command: ["python", "manage.py", "check_escalations", "--watch"]
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-ai_agent}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-resolve-ai}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  mysql-data:
+  redis-data:
+  media:

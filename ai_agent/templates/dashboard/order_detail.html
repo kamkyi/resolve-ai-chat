@@ -1,0 +1,62 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Order #{{ order.id }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a class="text-staff" href="{% url 'dashboard:order_list' %}">Orders</a></li>
+  <li class="breadcrumb-item active">#{{ order.id }}</li>
+</ol></nav>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h1 class="h5 mb-0">Order #{{ order.id }}</h1>
+        {% include "orders/_status_badge.html" with status=order.status label=order.get_status_display %}
+      </div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Customer</dt><dd class="col-sm-8">{{ order.user.get_full_name|default:order.user.username|default:"—" }}{% if order.user.email %}<div class="small text-secondary">{{ order.user.email }}</div>{% endif %}</dd>
+          <dt class="col-sm-4">Product</dt><dd class="col-sm-8">{{ order.product_name }}</dd>
+          <dt class="col-sm-4">Amount</dt><dd class="col-sm-8">${{ order.amount }}</dd>
+          <dt class="col-sm-4">Placed on</dt><dd class="col-sm-8">{{ order.created_at|date:"M d, Y H:i" }}</dd>
+          <dt class="col-sm-4">Carrier</dt><dd class="col-sm-8">{{ order.carrier|default:"—" }}</dd>
+          <dt class="col-sm-4">Tracking #</dt><dd class="col-sm-8">{{ order.tracking_number|default:"—" }}</dd>
+          <dt class="col-sm-4">Delivery</dt><dd class="col-sm-8 mb-0">{{ order.delivery|default:"—" }}</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white"><h2 class="h6 mb-0">Refund requests</h2></div>
+      <ul class="list-group list-group-flush">
+        {% for refund in refunds %}
+        <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
+          <div><div>{{ refund.reason }}</div><small class="text-secondary">{{ refund.created_at|date:"M d, Y H:i" }}</small></div>
+          <div class="text-end">
+            {% include "orders/_status_badge.html" with status=refund.status label=refund.get_status_display %}
+            {% if refund.status == 'pending' %}{% include "dashboard/_refund_actions.html" %}{% endif %}
+          </div>
+        </li>
+        {% empty %}<li class="list-group-item text-secondary">No refund requests.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white"><h2 class="h6 mb-0"><i class="bi bi-robot me-1"></i>AI support conversations</h2></div>
+      <div class="card-body d-flex flex-column gap-2" style="max-height: 70vh; overflow-y: auto;">
+        {% for convo in conversations %}
+          <div class="small text-secondary">Conversation {{ convo.id }} · {{ convo.get_status_display }} · {{ convo.created_at|date:"M d, Y H:i" }}</div>
+          {% for msg in convo.messages.all %}{% if msg.role != "tool" %}
+          <div class="rounded-3 px-3 py-2 small {% if msg.role == 'user' %}bg-light align-self-start{% else %}bg-staff-soft align-self-end{% endif %}" style="max-width:85%; white-space:pre-wrap">
+            <div class="fw-semibold mb-1">{% if msg.role == 'user' %}{{ order.user.username }}{% else %}AI assistant{% endif %}</div>{{ msg.content }}</div>
+          {% endif %}{% endfor %}
+          {% if not forloop.last %}<hr>{% endif %}
+        {% empty %}
+          <div class="text-secondary">The customer hasn't chatted about this order yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

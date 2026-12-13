@@ -8,12 +8,14 @@
 
 <br/>
 
-![Version](https://img.shields.io/badge/version-0.2.0-blueviolet?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-0.6.0-blueviolet?style=for-the-badge)
 ![Python](https://img.shields.io/badge/Python-3.15-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Django](https://img.shields.io/badge/Django-6.1-092E20?style=for-the-badge&logo=django&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini-3.5-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-Database-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
 ![LangChain](https://img.shields.io/badge/LangChain-Agent-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-Multi--Agent-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-Realtime-DC382D?style=for-the-badge&logo=redis&logoColor=white)
 
 [Overview](#-overview) • [Screenshots](#-screenshots) • [Why Agentic](#-why-agentic-ai) • [Architecture](#-architecture) • [System Design](docs/SYSTEM_DESIGN.md) • [Roadmap](#-roadmap) • [Quick Start](#-quick-start) • [Data Model](#-data-model)
 
@@ -21,7 +23,9 @@
 
 ---
 
-> **🦜 v0.2.0: the AI agent is live.** The support chat now runs a **LangChain + Gemini** agent. It calls tools against real order data and streams its reply to the browser. Next: hand-off to a human agent.
+> **🚨 v0.6.0: multi-agent support with real-time escalation.** Every message is triaged by a **LangGraph** graph and answered by a **Refund**, **Complaint** or **General** agent. When a customer threatens police or legal action, the AI hands over and the shop owner gets a **red alert with sound** within a second, then takes over the chat live or calls the customer.
+>
+> Also included: an indigo shop owner dashboard, a **CAG + RAG knowledge base** per shop, refund approvals, and a platform CMS for shops and owners.
 
 ---
 
@@ -82,9 +86,17 @@ A customer opens the chat and describes the problem. The agent works out what th
 | 🔒 | Secrets kept in `.env` | ✅ v0.1 |
 | 🦜 | LangChain + Gemini agent loop, streamed to the chat (SSE) | ✅ v0.2 |
 | 📝 | Every message, tool call and reply saved to Message / AgentLog | ✅ v0.2 |
-| 🧑‍💼 | Hand-off to a human agent | 📋 Planned |
-| 🤝 | Specialist agents working together | 📋 Planned |
-| 📊 | Metrics on resolutions, accuracy and cost | 📋 Planned |
+| 📱 | Mobile-friendly chat (chat first on phones) | ✅ v0.2 |
+| 🏪 | Multi-shop: Shop, ShopMembership (owner / agent), shop-scoped queries | ✅ v0.3 |
+| ⚙️ | Settings split (`base` / `dev` / `prod`), Redis via docker-compose | ✅ v0.3 |
+| 📚 | Knowledge base per shop: CAG for core policy, RAG for long documents (PDF, DOCX, MD, text) | ✅ v0.4 |
+| 🖥️ | Staff dashboard for shop owners: orders, refund approvals, AI chats, settings | ✅ v0.4 |
+| 🏢 | Platform CMS: create shops and their owners | ✅ v0.4 |
+| 🕸️ | LangGraph multi-agent: triage (Safety Guard + Supervisor) → Refund / Complaint / General | ✅ v0.5 |
+| 🧾 | Agents record pending refund requests and alert the owner; a human always decides | ✅ v0.5 |
+| 🚨 | Real-time critical alerts over WebSocket, live chat takeover, call the customer | ✅ v0.6 |
+| ⏱️ | SLA re-alert when a critical escalation isn't acknowledged in time | ✅ v0.6 |
+| 📊 | Metrics on resolutions, accuracy and cost | 📋 v1.0 |
 
 ---
 
@@ -94,25 +106,66 @@ A customer opens the chat and describes the problem. The agent works out what th
 
 ```mermaid
 flowchart LR
-  UI["Chat box<br/>chat.js"] -- "POST /api/chat/" --> API["Django<br/>auth · CSRF"]
-  API -- "save Message" --> DB[("MySQL")]
-  API -- "enqueue run" --> Q[("Redis queue")]
-  Q --> W["Celery worker<br/>Agent Router + tools"]
-  W <-- "think" --> LLM[["Gemini"]]
-  W <-- "user-scoped tools" --> DB
-  W -- "events" --> BUS[("Redis Streams")]
-  BUS -- "SSE tokens" --> UI
-  W -- "needs approval" --> H["Support dashboard"]
+  UI["Customer chat"] -- "POST /api/chat/" --> API["Django ASGI"]
+  API --> W["Worker<br/>LangGraph"]
+  W --> GRD{"Safety Guard"}
+  GRD -- "ok" --> SUP{"Supervisor"}
+  SUP --> RA["Refund Agent"]
+  SUP --> CA["Complaint Agent"]
+  SUP --> GA["General Agent"]
+  RA & CA & GA <--> LLM[["Gemini"]]
+  RA & CA & GA <--> KB[("Knowledge<br/>RAG + CAG")]
+  RA & CA & GA <--> DB[("MySQL<br/>shop-scoped")]
+  W -- "SSE tokens" --> UI
+  GRD -- "critical" --> RT[("Redis<br/>channel layer")]
+  CA -- "escalate" --> RT
+  RT -- "WebSocket alert" --> DASH["Shop owner dashboard"]
+  DASH -- "take over chat / call" --> UI
 ```
 
 | Part | Status |
 |---|:---:|
 | Chat box, `/api/chat/`, SSE streaming, LangChain + Gemini agent, read tools | ✅ v0.2 |
-| Celery worker, Redis queue, Redis Streams, resumable stream | 🚧 v0.3 |
-| Action tools, support dashboard, human hand-off | 📋 v0.4 |
-| Agent Router (LangGraph, CrewAI …), guardrails, fallback model | 📋 v0.5 |
+| Shops, shop owners, shop-scoped data | ✅ v0.3 |
+| Knowledge base (CAG + RAG), staff dashboard, platform CMS | ✅ v0.4 |
+| LangGraph triage and specialist agents | ✅ v0.5 |
+| Real-time critical escalation (Django Channels WebSockets) | ✅ v0.6 |
+| Celery worker for agent runs | 📋 v1.0 |
 
-> **Today** the agent runs inside the `POST` request and streams straight back. v0.3 moves it to a background worker as shown above.
+> **Today** the LangGraph graph runs inside the `POST /api/chat/` request and streams straight back over SSE. Moving it to a Celery worker is planned for v1.0.
+
+### 🚨 Critical escalation
+
+When a customer writes something like *"I'm calling the police"*, triage marks it **critical**. The AI stops replying, tells the customer a manager is coming, and the shop owner gets a **red alert with sound** on every dashboard page. From there they can take over the chat live, call the customer, and resolve the escalation, which hands the chat back to the AI.
+
+| Severity | Example | What happens |
+|---|---|---|
+| **Critical** | "I'm calling the police", "I'll sue you", "you're scammers", threats | Red alert + sound, AI stops, owner takes over |
+| **High** | "I want a manager", "this is unacceptable", chargeback | Owner alerted (badge + toast); the Complaint agent keeps helping |
+| **Agent decides** | Refund outside policy, unresolved complaint | The agent calls `escalate_to_admin` |
+
+Keyword rules always apply, and Gemini also rates each message, so threats are caught even if the model misses them, and angry messages without keywords are still flagged.
+
+> **Try it (demo scenario):** order #18 is a **cancelled** FreshBrew espresso machine belonging to `waihynhtun@gmail.com`.
+> 1. Sign in as `freshbrew_owner` and open **http://localhost:8000/staff/escalations/**. Click anywhere on the page, because browsers only play sound after a click.
+> 2. In a private window, sign in as `waihynhtun@gmail.com`, open order #18 and type *"You cancelled my order and kept my money. This is fraud, I'm going to the police."*
+> 3. The owner gets a red alert in the top-right corner, and the escalation appears in the list. Open it to acknowledge, reply in the chat, log a call or resolve.
+>
+> Critical trigger words: police, cops, lawyer, attorney, sue, lawsuit, court, legal action, fraud, scam, cheated, threat. High trigger words: manager, "talk to a human", chargeback, furious, unacceptable, worst, social media. Full list in `agents/triage.py`. Live alerts only reach dashboards that are open; anything missed is still in **Escalations**.
+
+```mermaid
+sequenceDiagram
+  actor C as Customer
+  participant AI as Safety Guard
+  participant D as Owner dashboard
+  actor O as Shop owner
+  C->>AI: "I'm calling the police"
+  AI->>AI: severity = critical
+  AI-->>C: "A manager has been notified"
+  AI->>D: WebSocket alert
+  D->>O: red toast + sound
+  O->>C: joins chat or calls
+```
 
 ### 🔄 How a chat message flows
 
@@ -136,15 +189,35 @@ POST /api/chat/  ───────────────▶ check login + 
 ## 🗺️ Roadmap
 
 - [x] **v0.1: Foundation.** Django backend, auth, support data model, demo data, chat UI, `.env` config
-- [x] **v0.2: 🦜 LangChain agent.** Support models, agent tools, Gemini agent loop, `/api/chat/`, SSE streaming
-- [ ] **v0.3: 🧑‍💼 Human hand-off.** Escalation queue and conversation history
-- [ ] **v0.4: 🕸️ LangGraph.** Stateful, multi-step support workflows
-- [ ] **v0.5: 🤝 Multi-agent.** Specialist agents for orders, refunds and products
-- [ ] **v1.0: 📊 Production ready.** Agent switcher, evaluation dashboard, deployment
+- [x] **v0.2: 🦜 LangChain agent.** Support models, agent tools, Gemini agent loop, `/api/chat/`, SSE streaming, mobile chat
+- [x] **v0.3: 🏪 Multi-shop.** Shops and owners, shop-scoped data, settings split, Redis
+- [x] **v0.4: 📚 Knowledge + dashboard.** CAG/RAG per shop, staff dashboard, refund approvals, platform CMS
+- [x] **v0.5: 🕸️ LangGraph multi-agent.** Triage, Refund / Complaint / General agents, action tools
+- [x] **v0.6: 🚨 Real-time escalation.** WebSocket critical alerts, live chat takeover, call log, SLA re-alert
+- [ ] **v1.0: 📊 Production ready.** Background worker, full docker-compose, evaluation, metrics
 
 ---
 
 ## ⚡ Quick Start
+
+### 🐳 Option A: Docker (one command)
+
+```bash
+git clone https://github.com/kamkyi/resolve-ai-chat.git
+cd resolve-ai-chat
+cp .env.example .env          # set DJANGO_SECRET_KEY, DB_PASSWORD and GOOGLE_API_KEY
+docker compose up --build
+```
+
+Open **http://localhost:8000** and sign in with any demo account (password `control7`, see the table below).
+
+- The first start **migrates the database and loads the demo data automatically**: 3 shops, their owners, customers, orders and, if `GOOGLE_API_KEY` is set, a sample knowledge base.
+- Services: `web` (Django + Daphne: HTTP and WebSockets), `escalation-watcher` (SLA re-alerts), `mysql` and `redis`. MySQL and Redis stay inside Docker, so they don't clash with local ones.
+- Port 8000 busy? Run `WEB_PORT=8088 docker compose up --build`.
+- Rebuild from scratch: `docker compose build --no-cache && docker compose up`.
+- Reset the database (reloads the demo data on the next start): `docker compose down -v`.
+
+### 🐍 Option B: Local Python
 
 ### 1. Clone the repository
 
@@ -182,38 +255,63 @@ GOOGLE_API_KEY=your-gemini-api-key
 
 > 💡 To generate a secret key, run `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`
 
-### 4. Create the database
+### 4. Start Redis and MySQL (optional, with Docker)
+
+```bash
+docker compose up -d                 # Redis only
+docker compose --profile db up -d    # Redis + MySQL (port 3307)
+```
+
+Redis is only needed with `CHANNEL_LAYER_BACKEND=redis` (several processes) and in production. Plain `runserver` uses an in-memory layer.
+
+### 5. Create the database
 
 ```sql
 CREATE DATABASE ai_agent CHARACTER SET utf8mb4;
 ```
 
-### 5. Migrate and load the demo data
+### 6. Migrate and load the demo data
 
 ```bash
 cd ai_agent
 python manage.py migrate
 python manage.py loaddata demo_data
-python manage.py createsuperuser
+python manage.py seed_knowledge   # sample refund policy (CAG) + FAQ (RAG) per shop; needs GOOGLE_API_KEY
 ```
 
-### 6. Run 🎉
+### 7. Run 🎉
 
 ```bash
-python manage.py runserver
+python manage.py runserver              # Daphne: HTTP + WebSockets
+python manage.py check_escalations --watch   # optional, second terminal: SLA re-alerts
 ```
 
-Open **http://127.0.0.1:8000** and sign in. You land on **My Orders**; click **View** on an order to see its details, history and the support chat.
+Open **http://127.0.0.1:8000** and sign in.
+
+**Demo accounts.** Every demo user's password is `control7`. After login, each role lands on its own start page.
+
+| Sign in as | Role | Lands on |
+|---|---|---|
+| `admin` | Platform superadmin | `/staff/platform/`: shops & owners |
+| `freshbrew_owner` | Owner of FreshBrew Coffee (3 orders) | `/staff/`: indigo dashboard |
+| `urbanthreads_owner` | Owner of UrbanThreads (2 orders) | `/staff/` |
+| `rathan`, `priya`, `arjun`, `waihynhtun@gmail.com` | Customers | `/orders/`: My Orders + AI chat |
+
+CoolBreeze (13 orders) is owned by `admin` in the demo data.
+
+> 🏪 To create a shop and its owner, sign in as a superuser and open **Shops & owners** (`/staff/platform/`). An existing account is reused as the owner, or a new one is created.
+
+As a customer, you land on **My Orders**; click **View** on an order to see its details, history and the support chat.
 
 > ⚠️ Use one address (`localhost` *or* `127.0.0.1`) throughout. If you see *CSRF verification failed*, reload the login page and try again; the token changes on every login and logout.
 
-### 7. Run the tests
+### 8. Run the tests
 
 ```bash
 python manage.py test
 ```
 
-### 8. Try the agent tools
+### 9. Try the agent tools
 
 ```bash
 python manage.py shell
@@ -236,15 +334,21 @@ Tools are bound to one user, so asking for someone else's order returns `{"error
 ## 🗂️ Data Model
 
 ```
-👤 Customer ──┬──< 📦 Order >── 🛍️ Product
-              │       │
-              └──< 💸 RefundRequest
+🏪 Shop ──┬──< 👥 ShopMembership >── 👤 User (owner / agent)
+          ├──< 📚 Document ──< 🧩 DocumentChunk
+          ├──< 🛍️ Product
+          └──< 📦 Order >── 👤 Customer
+                  └──< 💸 RefundRequest
 ```
 
 | Model | Key fields |
 |---|---|
-| **🛍️ Product** | `name`, `price`, `category`, `description`, `in_stock` |
-| **📦 Order** | `product`, `user`, `amount`, `status` *(pending, dispatched, delivered, cancelled)*, `carrier`, `tracking_number` |
+| **🏪 Shop** | `name`, `slug`, `owner`, `support_email`, `support_phone`, `is_active` |
+| **👥 ShopMembership** | `shop`, `user`, `role` *(owner, agent)* |
+| **📚 Document** | `shop`, `title`, `category`, `mode` *(cag, rag)*, `content`, `file`, `status` *(pending, ready, failed)* |
+| **🧩 DocumentChunk** | `document`, `position`, `content`, `embedding` (JSON) |
+| **🛍️ Product** | `shop`, `name`, `price`, `category`, `description`, `in_stock` |
+| **📦 Order** | `shop`, `product`, `user`, `amount`, `status` *(pending, dispatched, delivered, cancelled)*, `carrier`, `tracking_number` |
 | **💸 RefundRequest** | `order`, `user`, `reason`, `status` *(pending, approved, denied)* |
 
 **Support app** (chat and agent records):
@@ -270,20 +374,26 @@ Every model inherits `created_at` and `updated_at` timestamps from a shared abst
 ```
 resolve-ai-chat/
 ├── ai_agent/
-│   ├── ai_agent/          # ⚙️ Settings and URLs (reads .env)
+│   ├── ai_agent/          # ⚙️ settings/ (base, dev, prod), URLs, ASGI
+│   ├── shops/             # 🏪 Shop, ShopMembership, shop-scoped querysets
+│   ├── dashboard/         # 🖥️ Staff dashboard + platform CMS (/staff/)
+│   ├── knowledge/         # 📚 Documents, chunking, embeddings, retriever, CAG context
+│   ├── agents/            # 🕸️ LangGraph graph, triage, specialist prompts, runner
+│   ├── realtime/          # ⚡ Channels WebSocket consumers + notify service
 │   ├── orders/            # 📦 Orders data + order list/detail views
 │   │   └── fixtures/
 │   │       └── demo_data.json
-│   ├── support/           # 🗨️ Conversations, agent logs and agent tools
-│   │   ├── agent.py       # 🦜 LangChain + Gemini agent loop
-│   │   ├── tools.py       # 🧰 LangChain tools the agent calls
+│   ├── support/           # 🗨️ Conversations, messages, escalations, agent tools
+│   │   ├── escalation.py  # 🚨 Raise / acknowledge / resolve escalations, human mode
+│   │   ├── tools.py       # 🧰 Tools the agents call (read + pending actions)
 │   │   └── views.py       # 🌊 /api/chat/ SSE endpoint
-│   ├── templates/         # 🎨 Orders, order detail + chat, login
+│   ├── templates/         # 🎨 Customer pages, staff dashboard, login
 │   └── manage.py
 ├── docs/
 │   ├── SYSTEM_DESIGN.md   # 📐 Full system design
 │   └── screenshots/       # 📸 README images
 ├── .env.example           # 🔒 Environment template
+├── docker-compose.yml     # 🐳 Redis
 ├── requirements.txt
 └── README.md
 ```

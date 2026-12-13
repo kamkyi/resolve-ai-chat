@@ -5,9 +5,9 @@ from django.http import JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
 
+from agents.runner import run_agent
 from orders.models import Order
 
-from .agent import run_agent
 from .models import Conversation
 
 MAX_MESSAGE_LENGTH = 2000

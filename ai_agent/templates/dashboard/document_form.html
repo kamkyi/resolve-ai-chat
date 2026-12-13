@@ -1,0 +1,29 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{% if document %}Edit {{ document.title }}{% else %}Add document{% endif %}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a class="text-staff" href="{% url 'dashboard:document_list' %}">Knowledge base</a></li>
+  <li class="breadcrumb-item active">{% if document %}{{ document.title }}{% else %}New{% endif %}</li>
+</ol></nav>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm"><div class="card-body">
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% include "dashboard/_form_fields.html" %}
+        <button class="btn btn-primary"><i class="bi bi-save me-1"></i>Save and index</button>
+        <a href="{% url 'dashboard:document_list' %}" class="btn btn-link text-secondary">Cancel</a>
+      </form>
+    </div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card border-0 bg-staff-soft"><div class="card-body small">
+      <h2 class="h6">Which mode?</h2>
+      <p><strong>CAG</strong>: the whole text goes to the AI on every message. Best for short rules it must never miss: refund window, return conditions, escalation rules.</p>
+      <p class="mb-0"><strong>RAG</strong>: the text is split into chunks and only the most relevant ones are sent. Best for long documents: terms of service, privacy policy, shipping guide, FAQs.</p>
+      <hr>
+      <p class="mb-0">Files: PDF, DOCX, Markdown or text, up to 10 MB. Uploading a new file replaces the text.</p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

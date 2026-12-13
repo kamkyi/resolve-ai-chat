@@ -1,0 +1,78 @@
+{% extends "dashboard/base.html" %}
+{% load humanize %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h1 class="h4 mb-0">Overview</h1>
+  <a href="{% url 'dashboard:document_list' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-journal-text me-1"></i>{{ document_count }} knowledge document{{ document_count|pluralize }}</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm stat-card h-100"><div class="card-body">
+    <i class="bi bi-box-seam text-staff"></i><div class="text-secondary small mt-2">Orders</div><div class="fs-4 fw-semibold">{{ stats.total }}</div>
+  </div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm stat-card h-100"><div class="card-body">
+    <i class="bi bi-cash-stack text-staff"></i><div class="text-secondary small mt-2">Revenue</div><div class="fs-4 fw-semibold">${{ stats.revenue|default:0|floatformat:2|intcomma }}</div>
+  </div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm stat-card h-100"><div class="card-body">
+    <i class="bi bi-arrow-counterclockwise text-staff"></i><div class="text-secondary small mt-2">Pending refunds</div><div class="fs-4 fw-semibold">{{ pending_refund_count }}</div>
+  </div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm stat-card h-100"><div class="card-body">
+    <i class="bi bi-chat-dots text-staff"></i><div class="text-secondary small mt-2">Open AI chats</div><div class="fs-4 fw-semibold">{{ open_conversation_count }}</div>
+  </div></div></div>
+</div>
+
+{% if open_escalations %}
+<div class="card border-0 shadow-sm mb-4 border-start border-4 border-danger">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <h2 class="h6 mb-0 text-danger"><i class="bi bi-exclamation-octagon me-1"></i>Needs your attention</h2>
+    <a href="{% url 'dashboard:escalation_list' %}" class="small text-staff">All escalations</a>
+  </div>
+  <div class="list-group list-group-flush">
+    {% for esc in open_escalations %}
+    <a href="{% url 'dashboard:escalation_detail' esc.pk %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2">
+      <div><div class="fw-semibold">{{ esc.conversation.user.username }} · order #{{ esc.conversation.order_id }}</div>
+        <small class="text-secondary">{{ esc.reason|truncatechars:80 }} · {{ esc.created_at|timesince }} ago</small></div>
+      {% include "dashboard/_severity_badge.html" with severity=esc.severity %}
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Recent orders</h2>
+        <a href="{% url 'dashboard:order_list' %}" class="small text-staff">View all</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for order in recent_orders %}
+        <a href="{% url 'dashboard:order_detail' order.pk %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+          <div><div class="fw-semibold">#{{ order.id }} · {{ order.product_name }}</div>
+            <small class="text-secondary">{{ order.user.username|default:"—" }} · {{ order.created_at|date:"M d, Y" }}</small></div>
+          {% include "orders/_status_badge.html" with status=order.status label=order.get_status_display %}
+        </a>
+        {% empty %}<div class="list-group-item text-secondary">No orders yet.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Pending refunds</h2>
+        <a href="{% url 'dashboard:refund_list' %}" class="small text-staff">Review</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for refund in pending_refunds %}
+        <a href="{% url 'dashboard:order_detail' refund.order_id %}" class="list-group-item list-group-item-action">
+          <div class="fw-semibold">Order #{{ refund.order_id }} · {{ refund.user.username|default:"—" }}</div>
+          <small class="text-secondary">{{ refund.reason|truncatechars:70 }}</small>
+        </a>
+        {% empty %}<div class="list-group-item text-secondary">No pending refunds.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
