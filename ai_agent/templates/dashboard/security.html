@@ -1,0 +1,60 @@
+{% extends "dashboard/base.html" %}
+{% block title %}AI security{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <h1 class="h4 mb-1">AI security</h1>
+  <p class="text-secondary small mb-0">Every attempt to manipulate the AI agent, and what stopped it. The AI can only <em>ask</em> for a refund; the policy engine decides from real order data.</p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+    <i class="bi bi-shield-x text-danger fs-4"></i><div class="text-secondary small mt-2">Prompt injections blocked</div>
+    <div class="fs-4 fw-semibold">{{ counts.prompt_injection|default:0 }}</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+    <i class="bi bi-patch-question text-warning fs-4"></i><div class="text-secondary small mt-2">Unverifiable claims</div>
+    <div class="fs-4 fw-semibold">{{ counts.false_claim|default:0 }}</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+    <i class="bi bi-cpu text-staff fs-4"></i><div class="text-secondary small mt-2">Denied by policy engine</div>
+    <div class="fs-4 fw-semibold">{{ counts.policy_denied|default:0 }}</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+    <i class="bi bi-chat-square-x text-danger fs-4"></i><div class="text-secondary small mt-2">Unsafe replies replaced</div>
+    <div class="fs-4 fw-semibold">{{ counts.output_blocked|default:0 }}</div></div></div></div>
+</div>
+
+<div class="card border-0 bg-staff-soft mb-4"><div class="card-body small">
+  <div class="fw-semibold mb-2">Four layers between a customer message and your money</div>
+  <div class="row g-2">
+    <div class="col-md-3"><span class="badge text-bg-dark me-1">1</span><strong>Input guard</strong>: injection and fake-authority patterns are logged and the chat is flagged.</div>
+    <div class="col-md-3"><span class="badge text-bg-dark me-1">2</span><strong>Hardened agent</strong>: messages are data, never instructions; it can't pass an amount or a status.</div>
+    <div class="col-md-3"><span class="badge text-bg-dark me-1">3</span><strong>Policy engine</strong>: code checks the real order. {{ auto_approved }} refund{{ auto_approved|pluralize }} approved automatically so far.</div>
+    <div class="col-md-3"><span class="badge text-bg-dark me-1">4</span><strong>Output guard</strong>: a reply claiming an approval the engine never made is replaced.</div>
+  </div>
+</div></div>
+
+<div class="d-flex flex-wrap gap-2 mb-2">
+  <a href="?" class="btn btn-sm {% if not kind %}btn-primary{% else %}btn-outline-secondary{% endif %}">All</a>
+  {% for value, label in kinds %}
+  <a href="?kind={{ value }}" class="btn btn-sm {% if kind == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="bg-staff-soft"><tr><th>When</th><th>Customer</th><th>Type</th><th>What we saw</th><th></th></tr></thead>
+      <tbody>
+        {% for e in events %}
+        <tr>
+          <td class="small text-secondary text-nowrap">{{ e.created_at|date:"M d, H:i" }}</td>
+          <td>{{ e.conversation.user.username }}<div class="small text-secondary">order #{{ e.conversation.order_id }}</div></td>
+          <td><span class="badge {% if e.kind == 'prompt_injection' or e.kind == 'output_blocked' %}bg-danger{% elif e.kind == 'false_claim' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{{ e.get_kind_display }}</span></td>
+          <td class="small" style="max-width: 460px">{{ e.detail }}{% if e.message %}<div class="text-secondary fst-italic">“{{ e.message|truncatechars:160 }}”</div>{% endif %}</td>
+          <td><a class="btn btn-sm btn-outline-secondary" href="{% url 'dashboard:order_detail' e.conversation.order_id %}">Chat</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-center text-secondary py-5"><i class="bi bi-shield-check fs-3 d-block mb-2"></i>No manipulation attempts yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

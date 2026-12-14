@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Order, Product, RefundRequest
+from .models import Order, Product, RefundPolicy, RefundRequest
 
 
 @admin.register(Product)
@@ -19,5 +19,10 @@ class OrderAdmin(admin.ModelAdmin):
 
 @admin.register(RefundRequest)
 class RefundRequestAdmin(admin.ModelAdmin):
-    list_display = ("id", "order", "user", "status", "created_at")
-    list_filter = ("status",)
+    list_display = ("id", "order", "user", "status", "decision_source", "created_at")
+    list_filter = ("status", "decision_source")
+
+
+@admin.register(RefundPolicy)
+class RefundPolicyAdmin(admin.ModelAdmin):
+    list_display = ("shop", "window_days", "auto_approve_enabled", "auto_approve_max_amount", "max_refunds_per_customer_90d")

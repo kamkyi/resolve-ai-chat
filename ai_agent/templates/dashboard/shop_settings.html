@@ -6,7 +6,12 @@
   <div class="col-lg-7">
     <div class="card border-0 shadow-sm"><div class="card-body">
       <form method="post">{% csrf_token %}
+        <h2 class="h6 text-secondary text-uppercase">Shop</h2>
         {% include "dashboard/_form_fields.html" %}
+        <hr>
+        <h2 class="h6 text-secondary text-uppercase">Refund policy engine</h2>
+        <p class="small text-secondary">These rules decide refunds. Your CAG/RAG documents explain the policy to the AI, but only these settings approve anything, so nothing a customer types can change the outcome.</p>
+        {% include "dashboard/_form_fields.html" with form=policy_form %}
         <button class="btn btn-primary">Save</button>
       </form>
     </div></div>

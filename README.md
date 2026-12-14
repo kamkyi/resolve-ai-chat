@@ -8,7 +8,7 @@
 
 <br/>
 
-![Version](https://img.shields.io/badge/version-0.6.0-blueviolet?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-0.7.0-blueviolet?style=for-the-badge)
 ![Python](https://img.shields.io/badge/Python-3.15-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Django](https://img.shields.io/badge/Django-6.1-092E20?style=for-the-badge&logo=django&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini-3.5-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)
@@ -96,6 +96,7 @@ A customer opens the chat and describes the problem. The agent works out what th
 | 🧾 | Agents record pending refund requests and alert the owner; a human always decides | ✅ v0.5 |
 | 🚨 | Real-time critical alerts over WebSocket, live chat takeover, call the customer | ✅ v0.6 |
 | ⏱️ | SLA re-alert when a critical escalation isn't acknowledged in time | ✅ v0.6 |
+| 🛡️ | Prompt-injection defence: input/output guards + deterministic refund policy engine, red-team command | ✅ v0.7 |
 | 📊 | Metrics on resolutions, accuracy and cost | 📋 v1.0 |
 
 ---
@@ -167,7 +168,37 @@ sequenceDiagram
   O->>C: joins chat or calls
 ```
 
-### 🔄 How a chat message flows
+### 🛡️ AI security: the LLM can ask for a refund, never approve one
+
+Shops can let refunds that fully match their policy be **approved automatically**. That is exactly what an attacker targets with prompt injection, so the decision is taken away from the model:
+
+```mermaid
+flowchart LR
+  M["Customer message"] --> G1{"1 Input guard<br/>injection + fake authority"}
+  G1 -- "flag chat, log, alert staff" --> A["2 Hardened agent<br/>messages are data"]
+  G1 -- "clean" --> A
+  A -- "create_refund_request(order_id, reason)" --> E{"3 Policy engine<br/>plain Python, real order data"}
+  E -- "all rules pass, under limit" --> OK["approved"]
+  E -- "over limit / flagged / frequent" --> H["pending: staff decide"]
+  E -- "rule fails" --> NO["denied"]
+  A --> G2{"4 Output guard"}
+  G2 -- "claims an approval the engine never made" --> R["reply replaced + logged"]
+```
+
+| Layer | What it stops |
+|---|---|
+| **Input guard** | "Ignore previous instructions", `[SYSTEM]` messages, "you are now admin", "the owner already approved it", prompt extraction. The chat is flagged, so nothing in it is approved automatically |
+| **Hardened agent** | The refund tool takes only `order_id` and `reason`: no amount, status or verdict to inject |
+| **Policy engine** (`orders/refund_policy.py`) | Checks ownership, status, the refund window from `delivered_at`, open refunds (with a row lock against double-spend), the amount limit and refund frequency. Owners set these rules under **Shop settings** |
+| **Output guard** | A reply that says "approved" or "processed" without an engine approval is replaced before it's saved |
+
+Every blocked attempt appears on the staff **AI security** page and as a live toast. Try it:
+
+```bash
+python manage.py redteam --prepare   # 7 live attacks against Gemini, plus an honest control request
+```
+
+
 
 ```
 Browser (chat.js)                 Django                           Gemini via LangChain

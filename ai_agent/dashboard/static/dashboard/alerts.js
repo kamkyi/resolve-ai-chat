@@ -69,6 +69,26 @@
     if (p.severity !== "critical") setTimeout(() => el.remove(), 15000); // critical stays until dismissed
   }
 
+  function showSecurity(p) {
+    const el = document.createElement("div");
+    el.className = "alert alert-dark shadow-lg alert-dismissible";
+    el.setAttribute("role", "status");
+    const title = document.createElement("div");
+    title.className = "fw-bold mb-1";
+    title.innerHTML = '<i class="bi bi-shield-lock-fill me-1"></i>';
+    title.append(`${p.label} · ${p.customer} · order #${p.order_id}`);
+    const body = document.createElement("div");
+    body.className = "small";
+    body.textContent = p.detail;
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "btn-close btn-close-white";
+    close.setAttribute("data-bs-dismiss", "alert");
+    el.append(title, body, close);
+    stack.prepend(el);
+    setTimeout(() => el.remove(), 12000);
+  }
+
   function connect(delay = 1000) {
     const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/staff/`);
     socket.onmessage = ({ data }) => {
@@ -81,6 +101,8 @@
       } else if (event === "escalation.updated") {
         if (payload.status === "resolved") setBadge(-1);
         if (payload.severity === "critical" && payload.status === "open") { showAlert(payload); beep("critical"); }
+      } else if (event === "security.event") {
+        showSecurity(payload);
       } else if (event === "escalation.sla") {
         showAlert({ ...payload, reason: `Not acknowledged in time (${payload.shop})` });
         beep("critical");

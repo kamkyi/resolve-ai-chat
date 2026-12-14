@@ -19,11 +19,18 @@
         <tr>
           <td><a class="text-staff fw-semibold" href="{% url 'dashboard:order_detail' refund.order_id %}">#{{ refund.order_id }}</a></td>
           <td>{{ refund.user.username|default:"—" }}</td>
-          <td class="small" style="max-width: 320px">{{ refund.reason }}</td>
+          <td class="small" style="max-width: 320px">{{ refund.reason }}
+            {% if refund.policy_checks %}
+            <details class="mt-1"><summary class="text-staff">Policy engine checks</summary>
+              <ul class="list-unstyled mb-0 mt-1">{% for c in refund.policy_checks %}
+                <li>{% if c.passed %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle-fill text-danger"></i>{% endif %} {{ c.detail }}</li>
+              {% endfor %}</ul></details>
+            {% endif %}</td>
           <td class="text-end">${{ refund.order.amount }}</td>
           <td class="small text-secondary">{{ refund.created_at|date:"M d, Y" }}</td>
           <td>
             {% include "orders/_status_badge.html" with status=refund.status label=refund.get_status_display %}
+            {% if refund.decision_source %}<div class="small text-secondary">{% if refund.decision_source == 'policy_engine' %}<i class="bi bi-cpu"></i> Policy engine{% else %}<i class="bi bi-person"></i> {{ refund.decided_by.username|default:"Staff" }}{% endif %}</div>{% endif %}
             {% if refund.status == 'pending' %}<div>{% include "dashboard/_refund_actions.html" %}</div>{% endif %}
           </td>
         </tr>

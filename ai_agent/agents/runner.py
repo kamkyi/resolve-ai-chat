@@ -1,14 +1,18 @@
 """Run one customer message through the support graph and yield events for the chat UI.
 
-Events: conversation, agent_handoff, escalated, tool_call, tool_result, token, human_mode, done, error.
-Every message and step is saved in Message / AgentLog.
+Events: conversation, security, agent_handoff, escalated, tool_call, tool_result, token, replace,
+human_mode, done, error. Every message and step is saved in Message / AgentLog.
 """
 
 import logging
 
-from realtime import notify
-from support.models import AgentLog, Conversation, Message
+from django.utils import timezone
 
+from orders.models import RefundRequest
+from realtime import notify
+from support.models import AgentLog, Conversation, Message, SecurityEvent
+
+from . import security
 from .graph import build_graph
 
 logger = logging.getLogger(__name__)
@@ -33,6 +37,15 @@ def run_agent(conversation: Conversation, text: str):
         yield {"type": "done"}
         return
 
+    guard = security.inspect_message(text)
+    if guard:
+        _record_security_event(conversation, guard.kind, guard.detail, text)
+        if not conversation.flagged:
+            conversation.flagged = True
+            conversation.save(update_fields=["flagged", "updated_at"])
+        yield {"type": "security", "kind": guard.kind}
+
+    run_started = timezone.now()
     graph = build_graph(conversation)
     reply = []
     try:
@@ -58,6 +71,11 @@ def run_agent(conversation: Conversation, text: str):
         return
 
     answer = "".join(reply).strip() or "Sorry, I couldn't come up with an answer. Could you rephrase?"
+    if security.claims_approval(answer) and not _engine_approved_since(conversation, run_started):
+        _record_security_event(conversation, SecurityEvent.Kind.OUTPUT_BLOCKED,
+                               "Reply claimed a refund approval the policy engine never made", answer)
+        answer = security.SAFE_REPLY
+        yield {"type": "replace", "text": answer}
     saved = Message.objects.create(conversation=conversation, role="assistant", content=answer)
     notify.chat_message(saved)
     AgentLog.objects.create(conversation=conversation, event="reply", payload={"text": answer})
@@ -75,3 +93,19 @@ def _tool_events(conversation, update):
                 AgentLog.objects.create(conversation=conversation, event="tool_result",
                                         tool_name=msg.name or "", payload={"result": msg.text})
                 yield {"type": "tool_result", "name": msg.name}
+
+
+def _engine_approved_since(conversation, since) -> bool:
+    return RefundRequest.objects.filter(
+        user=conversation.user, order__shop=conversation.order.shop, status="approved",
+        decision_source=RefundRequest.DecisionSource.POLICY_ENGINE, created_at__gte=since,
+    ).exists()
+
+
+def _record_security_event(conversation, kind, detail, message):
+    event = SecurityEvent.objects.create(shop=conversation.order.shop, conversation=conversation,
+                                         kind=kind, detail=detail[:255], message=message[:4000])
+    AgentLog.objects.create(conversation=conversation, event="security",
+                            payload={"kind": kind, "detail": detail})
+    notify.security_event(event)
+    return event

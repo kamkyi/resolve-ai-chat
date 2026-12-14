@@ -49,7 +49,8 @@ class ShopIsolationTests(DashboardTestCase):
 
     def test_pages_render(self):
         for url in ["/staff/", "/staff/orders/", "/staff/refunds/", "/staff/conversations/",
-                    "/staff/knowledge/", "/staff/knowledge/new/", "/staff/settings/", f"/staff/orders/{self.order.pk}/"]:
+                    "/staff/knowledge/", "/staff/knowledge/new/", "/staff/settings/", "/staff/security/",
+                    f"/staff/orders/{self.order.pk}/"]:
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 200)
 
@@ -83,7 +84,19 @@ class RefundDecisionTests(DashboardTestCase):
     def test_approve(self):
         self.client.post(f"/staff/refunds/{self.refund.pk}/decide/", {"decision": "approve"})
         self.refund.refresh_from_db()
-        self.assertEqual(self.refund.status, "approved")
+        self.assertEqual((self.refund.status, self.refund.decision_source, self.refund.decided_by),
+                         ("approved", "human", self.owner))
+
+    def test_owner_sets_refund_policy(self):
+        self.client.post("/staff/settings/", {
+            "shop-name": "Shop A", "shop-support_email": "", "shop-support_phone": "",
+            "policy-window_days": 14, "policy-auto_approve_enabled": "on",
+            "policy-auto_approve_max_amount": "1500", "policy-max_refunds_per_customer_90d": 3,
+        })
+        from orders.models import RefundPolicy
+        policy = RefundPolicy.objects.get(shop=self.shop)
+        self.assertEqual((policy.window_days, policy.auto_approve_enabled, str(policy.auto_approve_max_amount)),
+                         (14, True, "1500.00"))
 
     def test_cannot_decide_other_shops_refund(self):
         response = self.client.post(f"/staff/refunds/{self.other_refund.pk}/decide/", {"decision": "approve"})

@@ -22,6 +22,7 @@ urlpatterns = [
     path("knowledge/<int:pk>/", views.document_edit, name="document_edit"),
     path("knowledge/<int:pk>/delete/", views.document_delete, name="document_delete"),
     path("knowledge/<int:pk>/reindex/", views.document_reindex, name="document_reindex"),
+    path("security/", views.security_events, name="security_events"),
     path("settings/", views.shop_settings, name="shop_settings"),
     path("platform/", views.platform_shops, name="platform_shops"),
     path("platform/shops/new/", views.platform_shop_create, name="platform_shop_create"),

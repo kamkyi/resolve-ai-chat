@@ -16,6 +16,7 @@ class Conversation(TimeStampAbstract):
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="open")
     mode = models.CharField(max_length=10, choices=Mode.choices, default=Mode.AI)
     active_agent = models.CharField(max_length=20, blank=True)
+    flagged = models.BooleanField(default=False, help_text="Manipulation attempt seen: automatic approvals are off.")
 
     def __str__(self):
         return f"Conversation #{self.id} — Order #{self.order_id} ({self.status})"
@@ -44,6 +45,7 @@ class AgentLog(TimeStampAbstract):
         ("triage", "Triage"),
         ("handoff", "Agent handoff"),
         ("escalation", "Escalation"),
+        ("security", "Security"),
         ("error", "Error"),
     ]
 
@@ -96,3 +98,26 @@ class Escalation(TimeStampAbstract):
     @property
     def is_open(self):
         return self.status != self.Status.RESOLVED
+
+
+class SecurityEvent(TimeStampAbstract):
+    """A blocked or suspicious attempt to manipulate the AI agent. Shown on the staff Security page."""
+
+    class Kind(models.TextChoices):
+        PROMPT_INJECTION = "prompt_injection", "Prompt injection"
+        FALSE_CLAIM = "false_claim", "Unverifiable claim"
+        OUTPUT_BLOCKED = "output_blocked", "Unsafe reply blocked"
+        POLICY_DENIED = "policy_denied", "Refund denied by policy engine"
+
+    shop = models.ForeignKey("shops.Shop", on_delete=models.CASCADE, related_name="security_events")
+    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="security_events")
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    detail = models.CharField(max_length=255)
+    message = models.TextField(blank=True, help_text="The customer message or blocked reply.")
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["shop", "-created_at"])]
+
+    def __str__(self):
+        return f"{self.get_kind_display()}: {self.detail}"

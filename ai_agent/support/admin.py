@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import AgentLog, Conversation, Escalation, Message
+from .models import AgentLog, Conversation, Escalation, Message, SecurityEvent
 
 
 class MessageInline(admin.TabularInline):
@@ -28,3 +28,9 @@ admin.site.register(AgentLog)
 class EscalationAdmin(admin.ModelAdmin):
     list_display = ("id", "shop", "severity", "status", "reason", "created_at")
     list_filter = ("shop", "severity", "status")
+
+
+@admin.register(SecurityEvent)
+class SecurityEventAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "shop", "kind", "detail")
+    list_filter = ("shop", "kind")

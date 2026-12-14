@@ -60,3 +60,16 @@ def chat_message(message) -> None:
 
 def chat_mode(conversation) -> None:
     _send(groups.conversation(conversation.pk), "chat.mode", {"mode": conversation.mode})
+
+
+def security_event(event) -> None:
+    conversation = event.conversation
+    _send(groups.shop_staff(event.shop_id), "security.event", {
+        "id": event.pk,
+        "kind": event.kind,
+        "label": event.get_kind_display(),
+        "detail": event.detail,
+        "customer": conversation.user.get_username(),
+        "order_id": conversation.order_id,
+        "conversation_id": conversation.pk,
+    })

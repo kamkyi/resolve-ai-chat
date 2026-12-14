@@ -3,17 +3,18 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Case, Count, IntegerField, Q, Sum, Value, When
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from knowledge.models import Document
 from knowledge.services.indexing import index_document
-from orders.models import Order, RefundRequest
+from orders.models import Order, RefundPolicy, RefundRequest
 from shops.models import Shop
 from support import escalation as escalation_service
-from support.models import Conversation, Escalation
+from support.models import Conversation, Escalation, SecurityEvent
 
-from .forms import DocumentForm, ShopCreateForm, ShopEditForm, ShopSettingsForm
+from .forms import DocumentForm, RefundPolicyForm, ShopCreateForm, ShopEditForm, ShopSettingsForm
 from .permissions import current_shop, shop_staff_required, superuser_required
 
 
@@ -105,6 +106,9 @@ def refund_decide(request, pk):
         messages.error(request, "This refund can't be changed.")
     else:
         refund.status = decision
+        refund.decision_source = RefundRequest.DecisionSource.HUMAN
+        refund.decided_by = request.user
+        refund.decided_at = timezone.now()
         refund.save()
         messages.success(request, f"Refund for order #{refund.order_id} {decision}.")
     next_url = request.POST.get("next", "")
@@ -275,13 +279,32 @@ def document_reindex(request, pk):
 
 @shop_staff_required(owner_only=True)
 def shop_settings(request):
-    form = ShopSettingsForm(request.POST or None, instance=request.shop)
-    if request.method == "POST" and form.is_valid():
+    is_post = request.method == "POST"
+    form = ShopSettingsForm(request.POST if is_post else None, instance=request.shop, prefix="shop")
+    policy_form = RefundPolicyForm(request.POST if is_post else None, instance=RefundPolicy.for_shop(request.shop),
+                                   prefix="policy")
+    if is_post and form.is_valid() and policy_form.is_valid():
         form.save()
+        policy_form.save()
         messages.success(request, "Shop settings saved.")
         return redirect("dashboard:shop_settings")
     members = request.shop.memberships.select_related("user").order_by("-role", "user__username")
-    return render(request, "dashboard/shop_settings.html", {"form": form, "members": members})
+    return render(request, "dashboard/shop_settings.html",
+                  {"form": form, "policy_form": policy_form, "members": members})
+
+
+@shop_staff_required
+def security_events(request):
+    events = SecurityEvent.objects.filter(shop=request.shop).select_related("conversation__user")
+    kind = request.GET.get("kind", "")
+    if kind:
+        events = events.filter(kind=kind)
+    counts = dict(SecurityEvent.objects.filter(shop=request.shop).values_list("kind").annotate(n=Count("id")))
+    auto_approved = RefundRequest.objects.filter(order__shop=request.shop,
+                                                 decision_source=RefundRequest.DecisionSource.POLICY_ENGINE).count()
+    context = {"events": events[:200], "kind": kind, "kinds": SecurityEvent.Kind.choices,
+               "counts": counts, "auto_approved": auto_approved}
+    return render(request, "dashboard/security.html", context)
 
 
 # ---------------------------------------------------------------- platform CMS (superuser)

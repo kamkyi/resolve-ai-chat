@@ -270,7 +270,8 @@ Both sockets authenticate with the Django session and check the origin. `/ws/sta
 
 - **Tool scoping:** tools are built per request with `build_tools(user)`; every query filters by user and shop.
 - **Tenant isolation:** shop comes from membership, never from client input; tests cover cross-shop access.
-- **No direct writes by the LLM:** refunds are created as `pending`; a human approves.
+- **The LLM never decides money (✅ v0.7):** the refund tool takes only `order_id` and `reason`. `orders/refund_policy.py` checks the real order against the shop's structured `RefundPolicy` and returns approved / pending / denied, holding a row lock so parallel requests can't double-refund. Automatic approval happens only when every rule passes, the amount is under the shop's limit, the customer isn't a frequent refunder and the chat isn't flagged.
+- **Prompt-injection defence (✅ v0.7):** an input guard (`agents/security.py`) logs injection and fake-authority patterns as `SecurityEvent`s, alerts staff live and flags the conversation. The prompts treat customer messages and retrieved documents as data. An output guard replaces any reply that claims an approval the engine didn't make. `python manage.py redteam` runs live attacks and reports which layer stopped each one.
 - **Auth + CSRF** on HTTP; session auth plus origin check on WebSockets.
 - **Uploads:** type and size limits; text is extracted server-side; documents are never executed.
 - **Secrets** live in `.env`, never in code.

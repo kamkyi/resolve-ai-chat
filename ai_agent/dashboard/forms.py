@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils.text import slugify
 
 from knowledge.models import Document
+from orders.models import RefundPolicy
 from shops.models import Shop
 
 
@@ -48,6 +49,18 @@ class ShopSettingsForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = Shop
         fields = ["name", "support_email", "support_phone"]
+
+
+class RefundPolicyForm(BootstrapMixin, forms.ModelForm):
+    class Meta:
+        model = RefundPolicy
+        fields = ["window_days", "auto_approve_enabled", "auto_approve_max_amount", "max_refunds_per_customer_90d"]
+        labels = {
+            "window_days": "Refund window (days after delivery)",
+            "auto_approve_enabled": "Approve eligible refunds automatically",
+            "auto_approve_max_amount": "Automatic approval limit (amount)",
+            "max_refunds_per_customer_90d": "Max refunds per customer in 90 days before staff review",
+        }
 
 
 class ShopCreateForm(BootstrapMixin, forms.Form):

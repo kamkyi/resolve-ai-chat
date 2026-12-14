@@ -53,6 +53,7 @@
         <li><a class="nav-link d-flex align-items-center {% if 'escalation' in url_name %}active{% endif %}" href="{% url 'dashboard:escalation_list' %}"><i class="bi bi-bell me-2"></i>Escalations
           <span id="escalation-badge" class="badge rounded-pill bg-danger ms-auto {% if not open_escalation_count %}d-none{% endif %}">{{ open_escalation_count }}</span></a></li>
         <li><a class="nav-link {% if url_name == 'conversation_list' %}active{% endif %}" href="{% url 'dashboard:conversation_list' %}"><i class="bi bi-chat-dots me-2"></i>AI conversations</a></li>
+        <li><a class="nav-link {% if url_name == 'security_events' %}active{% endif %}" href="{% url 'dashboard:security_events' %}"><i class="bi bi-shield-lock me-2"></i>AI security</a></li>
         <li><a class="nav-link {% if 'document' in url_name %}active{% endif %}" href="{% url 'dashboard:document_list' %}"><i class="bi bi-journal-text me-2"></i>Knowledge base</a></li>
         {% if request.membership.role == 'owner' %}
         <li><a class="nav-link {% if url_name == 'shop_settings' %}active{% endif %}" href="{% url 'dashboard:shop_settings' %}"><i class="bi bi-gear me-2"></i>Shop settings</a></li>

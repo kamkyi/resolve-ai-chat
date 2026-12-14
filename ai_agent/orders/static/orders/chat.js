@@ -132,6 +132,13 @@
       } else if (event.type === "escalated") {
         addStatus(event.severity === "critical" ? "Shop manager alerted." : "The shop owner has been notified.");
         messages.appendChild(reply);
+      } else if (event.type === "security") {
+        addStatus("Security check: this message was flagged and logged. Refunds in this chat now need staff review.");
+        messages.appendChild(reply);
+      } else if (event.type === "replace") {
+        started = true; // the output guard replaced an unsafe reply
+        reply.textContent = event.text;
+        reply.classList.remove("text-secondary", "fst-italic");
       } else if (event.type === "tool_call") {
         addStatus(TOOL_LABELS[event.name] || `Using ${event.name}…`);
         messages.appendChild(reply); // keep the reply bubble below the status lines

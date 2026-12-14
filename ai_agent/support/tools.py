@@ -2,7 +2,7 @@
 from langchain_core.tools import tool
 
 from knowledge.services import retriever
-from orders.models import Order, RefundRequest
+from orders.models import Order
 
 NOT_FOUND = {"error": "Order not found"}
 
@@ -86,20 +86,22 @@ def build_tools(user, shop=None, conversation=None):
 
     if conversation is not None:
         from .escalation import escalate
+        from .models import Conversation, SecurityEvent
 
         @tool
         def create_refund_request(order_id: int, reason: str) -> dict:
-            """Record a refund request for the shop team to approve or deny. Use only after checking the refund policy and refund history, and after the customer confirms they want a refund."""
-            order = _get_order(order_id)
-            if not order:
-                return NOT_FOUND
-            existing = order.refund_requests.filter(status="pending").first()
-            if existing:
-                return {"status": "already_pending", "refund_request_id": existing.pk,
-                        "note": "A refund request for this order is already waiting for the shop team."}
-            refund = RefundRequest.objects.create(order=order, user=user, reason=reason[:2000])
-            return {"status": "pending", "refund_request_id": refund.pk,
-                    "note": "Recorded. The shop team decides within 2 business days."}
+            """Ask the shop's refund policy engine for a refund on the customer's order. The engine checks the real order data and returns outcome "approved", "pending" (staff decide) or "denied", with the checks it ran. Report the outcome exactly."""
+            from orders import refund_policy
+
+            flagged = Conversation.objects.filter(pk=conversation.pk, flagged=True).exists()
+            decision = refund_policy.submit(order_id, user, reason, flagged=flagged)
+            if decision.outcome == "denied" and shop is not None:
+                SecurityEvent.objects.create(
+                    shop=shop, conversation=conversation, kind=SecurityEvent.Kind.POLICY_DENIED,
+                    detail="; ".join(c.detail for c in decision.failed)[:255],
+                    message=reason[:2000],
+                )
+            return decision.as_tool_result()
 
         @tool
         def escalate_to_admin(reason: str, critical: bool = False) -> dict:
